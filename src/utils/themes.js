@@ -4,24 +4,28 @@ const makeRules = (p) => [
   { token: 'comment', foreground: p.comment, fontStyle: 'italic' },
   { token: 'comment.doc', foreground: p.comment, fontStyle: 'italic' },
   
-  // কীওয়ার্ড ও কন্ট্রোল (import, const, if, return)
+  // কীওয়ার্ড (import, const, let, return, if, else)
   { token: 'keyword', foreground: p.keyword },
   { token: 'keyword.control', foreground: p.keyword },
   { token: 'keyword.operator', foreground: p.text },
-  { token: 'keyword.package', foreground: p.keyword, fontStyle: 'bold' },
+  { token: 'keyword.package', foreground: p.keyword },
   { token: 'keyword.modifier', foreground: p.keyword },
   
-  // স্ট্রিং ও নাম্বার
+  // স্ট্রিং (যেমন: 'jszip', "hello")
   { token: 'string', foreground: p.string },
   { token: 'string.escape', foreground: p.number },
+  
+  // নাম্বার
   { token: 'number', foreground: p.number },
   { token: 'number.float', foreground: p.number },
   { token: 'number.hex', foreground: p.number },
   { token: 'regexp', foreground: p.string },
   { token: 'constant', foreground: p.number },
   
-  // ফাংশন ও ভেরিয়েবল
+  // ফাংশন (যেমন: useState, handleSave)
   { token: 'function', foreground: p.function },
+  
+  // ভেরিয়েবল (যেমন: App, theme, fontSize)
   { token: 'variable', foreground: p.variable },
   { token: 'variable.predefined', foreground: p.variable },
   { token: 'variable.name', foreground: p.variable },
@@ -40,7 +44,7 @@ const makeRules = (p) => [
   { token: 'delimiter.parenthesis', foreground: p.text },
   { token: 'operator', foreground: p.text },
   
-  // HTML/JSX ট্যাগ ও অ্যাট্রিবিউট
+  // HTML/JSX ট্যাগ
   { token: 'tag', foreground: p.keyword },
   { token: 'attribute.name', foreground: p.variable },
   { token: 'attribute.value', foreground: p.string },
@@ -65,11 +69,11 @@ export const MONACO_THEMES = {
       text: 'D4D4D4', 
       comment: '6A9955', 
       keyword: 'C586C0', 
-      string: 'CE9178', 
-      number: 'B5CEA8', 
+      string: 'CE9178',  
+      number: 'B5CEA8',  
       function: 'DCDCAA', 
       variable: '9CDCFE', 
-      type: '4EC9B0',
+      type: '4EC9B0',     
     }),
     colors: {
       'editor.background': '#1E1E1E',
@@ -95,11 +99,11 @@ export const MONACO_THEMES = {
       text: 'C0CAF5', 
       comment: '565F89', 
       keyword: 'BB9AF7', 
-      string: '9ECE6A', 
-      number: 'FF9E64', 
+      string: '9ECE6A',  
+      number: 'FF9E64',  
       function: '7AA2F7', 
       variable: 'C0CAF5', 
-      type: '2AC3DE',
+      type: '2AC3DE',     
     }),
     colors: {
       'editor.background': '#1A1B26',
@@ -124,11 +128,11 @@ export const MONACO_THEMES = {
       text: '000000', 
       comment: '008000', 
       keyword: 'AF00DB', 
-      string: 'A31515', 
-      number: '098658', 
+      string: 'A31515',  
+      number: '098658',  
       function: '795E26', 
       variable: '001080', 
-      type: '267F99',
+      type: '267F99',     
     }),
     colors: {
       'editor.background': '#FFFFFF',
@@ -150,11 +154,11 @@ export const MONACO_THEMES = {
       text: '2E3440', 
       comment: '7C8593', 
       keyword: '7C3AED', 
-      string: '15803D', 
-      number: 'C2410C', 
+      string: '15803D',  
+      number: 'C2410C',  
       function: '1D4ED8', 
       variable: '2E3440', 
-      type: '136F63',
+      type: '136F63',     
     }),
     colors: {
       'editor.background': '#FAFAF7',
