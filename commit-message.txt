@@ -1,0 +1,9 @@
+fix(editor): fix copy menu state and add mobile select mode
+
+- Derive Cut/Copy/Delete enabled state from live selection (selectionInfo)
+  instead of a snapshot taken when the context menu opens, so the menu
+  enables correctly after long-press selection on mobile
+- Read selected text at action time (getSelectedText) for cut, copy, delete
+- Add Select mode for touch devices: tap start and end points to select
+- Add mobile selection bar with Select, Line, All, Copy and Clear actions
+- Style selection bar in App.css
