@@ -1,34 +1,28 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import App from './App.jsx'
-import './App.css'
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App.jsx';
+import './App.css';
 
 const rootEl = document.getElementById('root');
 const splash = document.getElementById('splash-screen');
 
-function removeSplash() {
-  if (splash) {
-    splash.style.opacity = '0';
-    setTimeout(() => splash.remove(), 500);
-  }
-}
+// স্প্ল্যাশ স্ক্রিন রিমুভ করার ফাংশন
+const removeSplash = () => {
+  if (!splash) return;
+  splash.style.opacity = '0';
+  // ক্লিক ব্লক করা বন্ধ করে দেবে
+  splash.style.pointerEvents = 'none'; 
+  setTimeout(() => {
+    if (splash.parentNode) splash.parentNode.removeChild(splash);
+  }, 500); // CSS ট্রানজিশনের জন্য ৫০০ মিলিসেকেন্ড অপেক্ষা
+};
 
-try {
-  ReactDOM.createRoot(rootEl).render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>
-  );
-  setTimeout(removeSplash, 1000);
-} catch (err) {
-  console.error('React mount failed:', err);
-  setTimeout(removeSplash, 500);
-  rootEl.innerHTML = `
-    <div style="color:#e2e8f0;padding:40px;font-family:sans-serif;text-align:center;">
-      <h2>App failed to load</h2>
-      <p style="color:#94a3b8">${err?.message || 'Unknown error'}</p>
-      <button onclick="location.reload()" style="margin-top:20px;padding:12px 24px;border-radius:10px;background:#38bdf8;color:#0f172a;border:none;font-weight:600;cursor:pointer;">Reload</button>
-    </div>
-  `;
-}
-setTimeout(removeSplash, 5000);
+// React রেন্ডার
+ReactDOM.createRoot(rootEl).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+// অ্যাপ লোড হওয়ার ৮০০ মিলিসেকেন্ড পর স্প্ল্যাশ স্ক্রিন সরিয়ে ফেলবে
+setTimeout(removeSplash, 800);
