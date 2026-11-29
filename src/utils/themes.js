@@ -1,28 +1,53 @@
 const makeRules = (p) => [
+  // বেস ও কমন
   { token: '', foreground: p.text },
   { token: 'comment', foreground: p.comment, fontStyle: 'italic' },
   { token: 'comment.doc', foreground: p.comment, fontStyle: 'italic' },
-  { token: 'keyword.package', foreground: p.pkg, fontStyle: 'bold' },
-  { token: 'keyword.modifier', foreground: p.modifier },
-  { token: 'keyword.control', foreground: p.control },
-  { token: 'keyword', foreground: p.klass },
-  { token: 'type.primitive', foreground: p.datatype },
-  { token: 'type.identifier', foreground: p.klass },
-  { token: 'function', foreground: p.method },
-  { token: 'annotation', foreground: p.annotation },
+  
+  // কীওয়ার্ড ও কন্ট্রোল (import, const, if, return)
+  { token: 'keyword', foreground: p.keyword },
+  { token: 'keyword.control', foreground: p.keyword },
+  { token: 'keyword.operator', foreground: p.text },
+  { token: 'keyword.package', foreground: p.keyword, fontStyle: 'bold' },
+  { token: 'keyword.modifier', foreground: p.keyword },
+  
+  // স্ট্রিং ও নাম্বার
   { token: 'string', foreground: p.string },
   { token: 'string.escape', foreground: p.number },
   { token: 'number', foreground: p.number },
   { token: 'number.float', foreground: p.number },
   { token: 'number.hex', foreground: p.number },
+  { token: 'regexp', foreground: p.string },
   { token: 'constant', foreground: p.number },
-  { token: 'identifier', foreground: p.text },
+  
+  // ফাংশন ও ভেরিয়েবল
+  { token: 'function', foreground: p.function },
+  { token: 'variable', foreground: p.variable },
+  { token: 'variable.predefined', foreground: p.variable },
+  { token: 'variable.name', foreground: p.variable },
+  { token: 'identifier', foreground: p.variable },
+  
+  // টাইপ, ক্লাস ও অ্যাট্রিবিউট
+  { token: 'type', foreground: p.type },
+  { token: 'type.identifier', foreground: p.type },
+  { token: 'type.primitive', foreground: p.type },
+  { token: 'class', foreground: p.type },
+  { token: 'annotation', foreground: p.function },
+  
+  // ডিলিমিটার, ব্র্যাকেট ও অপারেটর
   { token: 'delimiter', foreground: p.text },
   { token: 'delimiter.bracket', foreground: p.text },
+  { token: 'delimiter.parenthesis', foreground: p.text },
   { token: 'operator', foreground: p.text },
-  { token: 'tag', foreground: p.control },
-  { token: 'attribute.name', foreground: p.klass },
+  
+  // HTML/JSX ট্যাগ ও অ্যাট্রিবিউট
+  { token: 'tag', foreground: p.keyword },
+  { token: 'attribute.name', foreground: p.variable },
   { token: 'attribute.value', foreground: p.string },
+  { token: 'metatag.jsx', foreground: p.keyword },
+  { token: 'tag.jsx', foreground: p.keyword },
+  { token: 'attribute.name.jsx', foreground: p.variable },
+  { token: 'attribute.value.jsx', foreground: p.string },
 ];
 
 export const THEME_OPTIONS = [
@@ -36,27 +61,16 @@ export const MONACO_THEMES = {
   'tech-dark': {
     base: 'vs-dark',
     inherit: true,
-    rules: [
-      { token: '', foreground: 'D4D4D4' },
-      { token: 'comment', foreground: '6A9955', fontStyle: 'italic' },
-      { token: 'delimiter', foreground: 'D4D4D4' },
-      { token: 'operator', foreground: 'D4D4D4' },
-      { token: 'keyword', foreground: 'C586C0' },
-      { token: 'keyword.control', foreground: 'C586C0' },
-      { token: 'string', foreground: 'CE9178' },
-      { token: 'number', foreground: 'B5CEA8' },
-      { token: 'regexp', foreground: 'D16969' },
-      { token: 'function', foreground: 'DCDCAA' },
-      { token: 'variable', foreground: '9CDCFE' },
-      { token: 'variable.predefined', foreground: '4FC1FF' },
-      { token: 'type', foreground: '4EC9B0' },
-      { token: 'class', foreground: '4EC9B0' },
-      { token: 'identifier', foreground: '9CDCFE' },
-      { token: 'constant', foreground: '569CD6' },
-      { token: 'tag', foreground: '569CD6' },
-      { token: 'attribute.name', foreground: '9CDCFE' },
-      { token: 'attribute.value', foreground: 'CE9178' },
-    ],
+    rules: makeRules({
+      text: 'D4D4D4', 
+      comment: '6A9955', 
+      keyword: 'C586C0', 
+      string: 'CE9178', 
+      number: 'B5CEA8', 
+      function: 'DCDCAA', 
+      variable: '9CDCFE', 
+      type: '4EC9B0',
+    }),
     colors: {
       'editor.background': '#1E1E1E',
       'editor.foreground': '#D4D4D4',
@@ -73,13 +87,19 @@ export const MONACO_THEMES = {
       'editorBracketMatch.border': '#888888',
     },
   },
+  
   'midnight-luxe': {
     base: 'vs-dark',
     inherit: true,
     rules: makeRules({
-      text: 'C0CAF5', comment: '565F89', pkg: '7DCFFF', klass: '2AC3DE',
-      control: 'BB9AF7', modifier: '9ECE6A', datatype: 'FF9E64',
-      method: '7AA2F7', annotation: 'E0AF68', string: '9ECE6A', number: 'FF9E64',
+      text: 'C0CAF5', 
+      comment: '565F89', 
+      keyword: 'BB9AF7', 
+      string: '9ECE6A', 
+      number: 'FF9E64', 
+      function: '7AA2F7', 
+      variable: 'C0CAF5', 
+      type: '2AC3DE',
     }),
     colors: {
       'editor.background': '#1A1B26',
@@ -96,22 +116,20 @@ export const MONACO_THEMES = {
       'editorIndentGuide.activeBackground': '#3B4261',
     },
   },
+  
   'vs-light': {
     base: 'vs',
     inherit: true,
-    rules: [
-      { token: 'comment', foreground: '008000', fontStyle: 'italic' },
-      { token: 'keyword', foreground: 'AF00DB' },
-      { token: 'string', foreground: 'A31515' },
-      { token: 'number', foreground: '098658' },
-      { token: 'type', foreground: '267F99' },
-      { token: 'class', foreground: '267F99' },
-      { token: 'function', foreground: '795E26' },
-      { token: 'variable', foreground: '001080' },
-      { token: 'tag', foreground: '800000' },
-      { token: 'attribute.name', foreground: 'E50000' },
-      { token: 'attribute.value', foreground: '0451A5' },
-    ],
+    rules: makeRules({
+      text: '000000', 
+      comment: '008000', 
+      keyword: 'AF00DB', 
+      string: 'A31515', 
+      number: '098658', 
+      function: '795E26', 
+      variable: '001080', 
+      type: '267F99',
+    }),
     colors: {
       'editor.background': '#FFFFFF',
       'editor.foreground': '#000000',
@@ -121,15 +139,22 @@ export const MONACO_THEMES = {
       'editor.selectionBackground': '#ADD6FF',
       'editor.inactiveSelectionBackground': '#E5EBF1',
       'editor.lineHighlightBackground': '#F3F3F3',
+      'editor.lineHighlightBorder': '#F3F3F3',
     },
   },
+  
   'pearl-ivory': {
     base: 'vs',
     inherit: true,
     rules: makeRules({
-      text: '2E3440', comment: '7C8593', pkg: '0B6E99', klass: '136F63',
-      control: '7C3AED', modifier: 'B42318', datatype: 'B45309',
-      method: '1D4ED8', annotation: 'A16207', string: '15803D', number: 'C2410C',
+      text: '2E3440', 
+      comment: '7C8593', 
+      keyword: '7C3AED', 
+      string: '15803D', 
+      number: 'C2410C', 
+      function: '1D4ED8', 
+      variable: '2E3440', 
+      type: '136F63',
     }),
     colors: {
       'editor.background': '#FAFAF7',
