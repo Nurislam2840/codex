@@ -461,6 +461,7 @@ export default function App() {
           language={activeFile?.language}
           cursor={cursorPos}
           lastSaveTime={lastSaveTime}
+          onSave={handleSave} // <--- নতুন সেভ বাটন কানেক্ট করা হলো
         />
       )}
 

@@ -37,20 +37,24 @@ export default function EditorPane({
             automaticLayout: true,
             lineNumbers: 'on',
             tabSize: 4,
-            insertSpaces: true, // Tab -> Space
-            autoClosingBrackets: 'always', // ব্র্যাকেট অটো ক্লোজ
+            insertSpaces: true,
+            autoClosingBrackets: 'always',
             mouseWheelZoom: true,
             contextmenu: false,
             selectOnLineNumbers: true,
             selectionHighlight: true,
+            
+            // ✨ নতুন প্রিমিয়াম অ্যানিমেশন
             cursorBlinking: 'smooth',
+            cursorSmoothCaretAnimation: 'on', 
+            smoothScrolling: true,
+            
             quickSuggestions: true,
             suggestOnTriggerCharacters: true,
             acceptSuggestionOnEnter: 'on',
             matchBrackets: 'always',
-            autoClosingQuotes: 'languageDefined',
             scrollBeyondLastLine: false,
-            padding: { top: 8, bottom: 120 },
+            padding: { top: 12, bottom: 120 },
             fixedOverflowWidgets: true,
             bracketPairColorization: { enabled: true },
             guides: { bracketPairs: true, indentation: true },

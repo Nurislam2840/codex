@@ -1,4 +1,5 @@
 import React from 'react';
+import { FiGitBranch, FiCloud } from 'react-icons/fi';
 
 const timeAgo = (t) => {
   if (!t) return 'never';
@@ -9,12 +10,20 @@ const timeAgo = (t) => {
   return `${Math.floor(diff / 3600)}h ago`;
 };
 
-export default function StatusBar({ language, cursor, lastSaveTime }) {
+export default function StatusBar({ language, cursor, lastSaveTime, onSave }) {
   return (
     <footer className="status-bar">
-      <div>{(language || 'TXT').toUpperCase()}</div>
-      <div>Ln {cursor.line}, Col {cursor.col}</div>
-      <div>{lastSaveTime && `Saved ${timeAgo(lastSaveTime)}`}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <FiGitBranch size={12} /> main
+      </div>
+      <div>{(language || 'TXT').toUpperCase()} | Ln {cursor.line}, Col {cursor.col}</div>
+      <div 
+        onClick={onSave}
+        style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}
+        title="Click to save"
+      >
+        <FiCloud size={14} /> {lastSaveTime ? timeAgo(lastSaveTime) : 'Save'}
+      </div>
     </footer>
   );
 }
