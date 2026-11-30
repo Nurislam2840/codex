@@ -1,8 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import JSZip from 'jszip';
 import LZString from 'lz-string';
-import { FiPlus, FiCode, FiShare2, FiDownloadCloud, FiSave, FiAlignLeft, FiSun } from 'react-icons/fi';
+import { 
+  FiPlus, FiCode, FiShare2, FiDownloadCloud, FiSave, 
+  FiAlignLeft, FiSun, FiSearch, FiTerminal 
+} from 'react-icons/fi';
 
+// Components
 import TopBar from './components/TopBar';
 import Sidebar from './components/Sidebar';
 import EditorPane from './components/EditorPane';
@@ -17,12 +21,14 @@ import CustomAlert from './components/CustomAlert';
 import AboutModal from './components/AboutModal';
 import ShortcutsModal from './components/ShortcutsModal';
 
+// Hooks
 import { useSettings, FONT_MIN, FONT_MAX } from './hooks/useSettings';
 import { useFiles } from './hooks/useFiles';
 import { usePreview } from './hooks/usePreview';
 import { useToast } from './hooks/useToast';
 import { useEditorActions } from './hooks/useEditorActions';
 
+// Utils
 import { isLightTheme } from './utils/themes';
 import { getLanguage } from './utils/languages';
 
@@ -48,14 +54,6 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showPalette, setShowPalette] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  // ইমার্জেন্সি ফিক্স: পেজ লোড হওয়ার সাথে সাথে মডাল বন্ধ রাখা
-useEffect(() => {
-  setShowSettings(false);
-  setShowPalette(false);
-  setShowAbout(false);
-  setShowShortcuts(false);
-  setContextMenu({ visible: false, x: 0, y: 0 });
-}, []);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [showAbout, setShowAbout] = useState(false);
   const [zenMode, setZenMode] = useState(false);
@@ -64,6 +62,10 @@ useEffect(() => {
   const [selectionCount, setSelectionCount] = useState(0);
   const [selectionMode, setSelectionMode] = useState(false);
   const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0 });
+
+  // নতুন ফিচার স্টেট
+  const [autoSave, setAutoSave] = useState(true);
+  const [fontFamily, setFontFamily] = useState("'JetBrains Mono', monospace");
 
   const editorRef = useRef(null);
   const selectionModeRef = useRef(false);
@@ -103,7 +105,7 @@ useEffect(() => {
   }, [showAlert, deleteFile]);
 
   const handleImportDevice = useCallback((name, content) => {
-    const newFile = { id: Date.now().toString(), name, language: getLanguage(name), content };
+    const newFile = { id: Date.now().toString(), name, path: name, language: getLanguage(name), content };
     setFiles(prev => [...prev, newFile]);
     setActiveFileId(newFile.id);
     setSidebarOpen(false);
@@ -243,6 +245,18 @@ useEffect(() => {
     setContextMenu(c => ({ ...c, visible: false }));
   }, [editor, showToast, showAlert]);
 
+  const handleFind = useCallback(() => {
+    if (editorRef.current) {
+      editorRef.current.getAction('actions.find').run();
+    }
+  }, []);
+
+  const handleRunCode = useCallback(() => {
+    setShowPreview(true);
+    clearLogs();
+    showToast('Running code...');
+  }, [clearLogs, showToast]);
+
   useEffect(() => {
     const hash = window.location.hash;
     if (!hash.startsWith('#code=')) return;
@@ -250,7 +264,7 @@ useEffect(() => {
       const decompressed = LZString.decompressFromEncodedURIComponent(hash.slice(6));
       if (decompressed) {
         const newFile = {
-          id: Date.now().toString(), name: 'shared.js',
+          id: Date.now().toString(), name: 'shared.js', path: 'shared.js',
           language: 'javascript', content: decompressed,
         };
         setFiles(prev => [...prev, newFile]);
@@ -269,6 +283,7 @@ useEffect(() => {
       else if (mod && e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setShowPalette(p => !p); }
       else if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); handleFormat(); }
       else if (mod && e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); handleNewFile(); }
+      else if (mod && e.key === 'f') { e.preventDefault(); handleFind(); }
       else if (mod && e.key === '/') { e.preventDefault(); setShowShortcuts(s => !s); }
       else if (e.key === 'Escape') {
         setShowShortcuts(false);
@@ -279,7 +294,7 @@ useEffect(() => {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [handleSave, togglePreview, handleFormat, handleNewFile]);
+  }, [handleSave, togglePreview, handleFormat, handleNewFile, handleFind]);
 
   const toggleSelectMode = useCallback(() => {
     const next = !selectionModeRef.current;
@@ -332,7 +347,9 @@ useEffect(() => {
     { id: 'export', label: 'Export Project ZIP', icon: <FiDownloadCloud />, action: handleExportZip },
     { id: 'share', label: 'Share via URL', icon: <FiShare2 />, action: handleShareUrl },
     { id: 'theme', label: 'Toggle Theme', icon: <FiSun />, action: () => setTheme(t => t === 'tech-dark' ? 'vs-light' : 'tech-dark') },
-  ], [handleNewFile, handleFormat, handleSave, handleExportZip, handleShareUrl, setTheme]);
+    { id: 'find', label: 'Find & Replace', icon: <FiSearch />, action: handleFind },
+    { id: 'run', label: 'Run Code', icon: <FiTerminal />, action: handleRunCode },
+  ], [handleNewFile, handleFormat, handleSave, handleExportZip, handleShareUrl, setTheme, handleFind, handleRunCode]);
 
   const runCommand = useCallback((cmd) => {
     setShowPalette(false);
@@ -387,6 +404,7 @@ useEffect(() => {
                 activeFile={activeFile}
                 theme={theme}
                 fontSize={fontSize}
+                fontFamily={fontFamily}
                 onChange={updateContent}
                 onMount={handleMount}
                 showUnsavedDot={showUnsavedDot}
@@ -447,20 +465,27 @@ useEffect(() => {
       )}
 
       {showSettings && (
-  <SettingsModal
-    onClose={() => setShowSettings(false)}
-    theme={theme}
-    setTheme={setTheme}
-    fontSize={fontSize}
-    setFontSize={setFontSize}
-    onOpenPalette={() => { setShowSettings(false); setShowPalette(true); }}
-    onOpenShortcuts={() => { setShowSettings(false); setShowShortcuts(true); }}
-    onZen={() => setZenMode(z => !z)}
-    onAbout={() => { setShowSettings(false); setShowAbout(true); }}
-    FONT_MIN={FONT_MIN}
-    FONT_MAX={FONT_MAX}
-  />
-)}
+        <SettingsModal
+          onClose={() => setShowSettings(false)}
+          theme={theme}
+          setTheme={setTheme}
+          fontSize={fontSize}
+          setFontSize={setFontSize}
+          onOpenPalette={() => { setShowSettings(false); setShowPalette(true); }}
+          onOpenShortcuts={() => { setShowSettings(false); setShowShortcuts(true); }}
+          onZen={() => setZenMode(z => !z)}
+          onAbout={() => { setShowSettings(false); setShowAbout(true); }}
+          FONT_MIN={FONT_MIN}
+          FONT_MAX={FONT_MAX}
+          onFind={handleFind}
+          onRunCode={handleRunCode}
+          autoSave={autoSave}
+          onToggleAutoSave={() => setAutoSave(!autoSave)}
+          fontFamily={fontFamily}
+          setFontFamily={setFontFamily}
+          language={activeFile?.language}
+        />
+      )}
 
       <CommandPalette
         open={showPalette}

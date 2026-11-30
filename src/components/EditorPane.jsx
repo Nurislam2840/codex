@@ -5,7 +5,7 @@ import { getFileIcon } from '../utils/languages';
 import { setupMonaco } from '../utils/monacoSetup';
 
 export default function EditorPane({
-  activeFile, theme, fontSize, onChange, onMount, showUnsavedDot,
+  activeFile, theme, fontSize, fontFamily, onChange, onMount, showUnsavedDot,
   onFormat, editorOptions,
 }) {
   if (!activeFile) return null;
@@ -31,12 +31,14 @@ export default function EditorPane({
           options={{
             fontSize,
             lineHeight: 1.6,
-            fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+            fontFamily: fontFamily || "'JetBrains Mono', monospace",
             minimap: { enabled: false },
             wordWrap: 'off',
             automaticLayout: true,
             lineNumbers: 'on',
             tabSize: 4,
+            insertSpaces: true, // Tab -> Space
+            autoClosingBrackets: 'always', // ব্র্যাকেট অটো ক্লোজ
             mouseWheelZoom: true,
             contextmenu: false,
             selectOnLineNumbers: true,
@@ -46,7 +48,6 @@ export default function EditorPane({
             suggestOnTriggerCharacters: true,
             acceptSuggestionOnEnter: 'on',
             matchBrackets: 'always',
-            autoClosingBrackets: 'languageDefined',
             autoClosingQuotes: 'languageDefined',
             scrollBeyondLastLine: false,
             padding: { top: 8, bottom: 120 },

@@ -56,6 +56,7 @@ export const useFiles = () => {
     const newFile = {
       id: Date.now().toString(),
       name,
+      path: name, // নতুন পাথ
       language: getLanguage(name),
       content,
     };
@@ -65,7 +66,7 @@ export const useFiles = () => {
   }, []);
 
   const renameFile = useCallback((id, newName) => {
-    setFiles(prev => prev.map(f => f.id === id ? { ...f, name: newName, language: getLanguage(newName) } : f));
+    setFiles(prev => prev.map(f => f.id === id ? { ...f, name: newName, path: newName, language: getLanguage(newName) } : f));
   }, []);
 
   const deleteFile = useCallback((id) => {
