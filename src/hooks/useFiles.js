@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { loadFiles, saveFiles } from '../utils/storage';
 import { getLanguage } from '../utils/languages';
 
-export const useFiles = () => {
+export const useFiles = (autoSave = true) => {
   const [files, setFiles] = useState([]);
   const [activeFileId, setActiveFileId] = useState(null);
   const [savedFilesMap, setSavedFilesMap] = useState({});
@@ -25,7 +25,7 @@ export const useFiles = () => {
   }, []);
 
   useEffect(() => {
-    if (!files.length) return;
+    if (!files.length || !autoSave) return; // <-- AutoSave Check
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(async () => {
       await saveFiles(files);
@@ -37,7 +37,7 @@ export const useFiles = () => {
     return () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
-  }, [files]);
+  }, [files, autoSave]);
 
   const flashSaved = useCallback(() => {
     setJustSaved(true);
@@ -56,7 +56,7 @@ export const useFiles = () => {
     const newFile = {
       id: Date.now().toString(),
       name,
-      path: name, // নতুন পাথ
+      path: name,
       language: getLanguage(name),
       content,
     };

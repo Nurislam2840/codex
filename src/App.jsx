@@ -6,7 +6,6 @@ import {
   FiAlignLeft, FiSun, FiSearch, FiTerminal 
 } from 'react-icons/fi';
 
-// Components
 import TopBar from './components/TopBar';
 import Sidebar from './components/Sidebar';
 import EditorPane from './components/EditorPane';
@@ -21,14 +20,12 @@ import CustomAlert from './components/CustomAlert';
 import AboutModal from './components/AboutModal';
 import ShortcutsModal from './components/ShortcutsModal';
 
-// Hooks
 import { useSettings, FONT_MIN, FONT_MAX } from './hooks/useSettings';
 import { useFiles } from './hooks/useFiles';
 import { usePreview } from './hooks/usePreview';
 import { useToast } from './hooks/useToast';
 import { useEditorActions } from './hooks/useEditorActions';
 
-// Utils
 import { isLightTheme } from './utils/themes';
 import { getLanguage } from './utils/languages';
 
@@ -37,11 +34,14 @@ import './App.css';
 export default function App() {
   const { theme, setTheme, fontSize, setFontSize } = useSettings();
   
+  const [autoSave, setAutoSave] = useState(true);
+  const [fontFamily, setFontFamily] = useState("'JetBrains Mono', monospace");
+
   const {
     files, setFiles, activeFile, activeFileId, setActiveFileId,
     lastSaveTime, justSaved, flashSaved, showUnsavedDot,
     updateContent, createFile, renameFile, deleteFile, reorderFile,
-  } = useFiles();
+  } = useFiles(autoSave); // <-- AutoSave Connected
 
   const {
     showPreview, toggle: togglePreview, setShowPreview,
@@ -62,10 +62,6 @@ export default function App() {
   const [selectionCount, setSelectionCount] = useState(0);
   const [selectionMode, setSelectionMode] = useState(false);
   const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0 });
-
-  // নতুন ফিচার স্টেট
-  const [autoSave, setAutoSave] = useState(true);
-  const [fontFamily, setFontFamily] = useState("'JetBrains Mono', monospace");
 
   const editorRef = useRef(null);
   const selectionModeRef = useRef(false);
@@ -269,7 +265,10 @@ export default function App() {
         };
         setFiles(prev => [...prev, newFile]);
         setActiveFileId(newFile.id);
-        showAlert('success', 'Code Loaded', 'Shared code has been loaded.');
+        // Delay Alert for proper render
+        setTimeout(() => {
+          showAlert('success', 'Code Loaded', 'Shared code has been loaded.');
+        }, 500);
         window.history.replaceState(null, '', window.location.pathname);
       }
     } catch {}
@@ -461,7 +460,7 @@ export default function App() {
           language={activeFile?.language}
           cursor={cursorPos}
           lastSaveTime={lastSaveTime}
-          onSave={handleSave} // <--- নতুন সেভ বাটন কানেক্ট করা হলো
+          onSave={handleSave}
         />
       )}
 

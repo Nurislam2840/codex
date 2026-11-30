@@ -33,7 +33,7 @@ export default function Sidebar({
           <button onClick={onCreateFile} className="icon-btn"><FiPlus size={18} /></button>
         </div>
         <div className="sidebar-search">
-          <FiSearch size={16} color="#8B949E" />
+          <FiSearch size={16} color="var(--text-secondary)" />
           <input
             type="text" placeholder="Search files..."
             value={query} onChange={(e) => setQuery(e.target.value)}
@@ -42,8 +42,8 @@ export default function Sidebar({
         <div className="sidebar-actions">
           <button onClick={() => fileInputRef.current.click()}><FiUpload size={16} /> Open from Device</button>
           <button onClick={onImportUrl}><FiLink size={16} /> Import URL</button>
-          <button onClick={onExportZip}><FiDownloadCloud size={16} /> Export Project ZIP</button>
-          <button onClick={onShareUrl}><FiShare2 size={16} /> Share Code URL</button>
+          <button onClick={onExportZip}><FiDownloadCloud size={16} /> Export Project</button>
+          <button onClick={onShareUrl}><FiShare2 size={16} /> Share Code</button>
           <input
             type="file" ref={fileInputRef} style={{ display: 'none' }}
             accept={ACCEPTED_EXTENSIONS}
@@ -57,7 +57,7 @@ export default function Sidebar({
               file={f}
               active={activeFileId === f.id}
               dragging={draggingId === f.id}
-              onClick={() => { onSelectFile(f.id); onClose(); }}
+              onClick={() => { onSelectFile(f.id); setQuery(''); onClose(); }} // <-- Clear Query Fix
               onRename={onRenameFile}
               onDelete={onDeleteFile}
               onDragStart={(e, id) => { setDraggingId(id); e.dataTransfer.effectAllowed = 'move'; }}

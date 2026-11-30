@@ -5,10 +5,11 @@
   --bg-surface: #161B22;
   --bg-elevated: #21262D;
   --border-color: #30363D;
-  --text-primary: #C9D1D9;
+  --text-primary: #E6EDF3;
   --text-secondary: #8B949E;
   --accent: #58A6FF;
-  --accent-glow: rgba(88, 166, 255, 0.2);
+  --accent-hover: #79B8FF;
+  --accent-glow: rgba(88, 166, 255, 0.15);
   --success: #3FB950;
   --danger: #F85149;
   --font-mono: 'JetBrains Mono', monospace;
@@ -22,6 +23,7 @@
   --text-primary: #24292F;
   --text-secondary: #57606A;
   --accent: #0969DA;
+  --accent-hover: #0550AE;
   --accent-glow: rgba(9, 105, 218, 0.15);
   --success: #1A7F37;
   --danger: #CF222E;
@@ -49,9 +51,12 @@ body, html, #root {
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   overflow: hidden;
+  transition: background-color 0.3s ease;
 }
 
-/* Top Bar */
+/* =========================================
+   Top Bar (Solid & Clean)
+   ========================================= */
 .top-bar {
   display: flex; justify-content: space-between; align-items: center;
   background: var(--bg-surface); padding: 10px 16px; height: 56px;
@@ -59,20 +64,25 @@ body, html, #root {
 }
 .logo { display: flex; align-items: center; gap: 12px; }
 .logo-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.1rem; letter-spacing: -0.5px; }
-.logo-icon { color: var(--accent); filter: drop-shadow(0 0 6px var(--accent-glow)); }
-.actions { display: flex; gap: 6px; align-items: center; }
+.logo-icon { color: var(--accent); }
+.actions { display: flex; gap: 4px; align-items: center; }
 
+/* =========================================
+   Buttons (Minimal & Tactile)
+   ========================================= */
 .icon-btn {
   background: transparent; border: none; color: var(--text-secondary);
-  padding: 8px; border-radius: 10px;
+  padding: 8px; border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer;
+  transition: all 0.15s ease; cursor: pointer;
 }
 .icon-btn:hover { color: var(--text-primary); background: var(--bg-elevated); }
-.icon-btn:active { transform: scale(0.9); background: var(--border-color); }
+.icon-btn:active { transform: scale(0.92); background: var(--border-color); }
 .icon-btn.saved { color: var(--success); }
 
-/* Sidebar */
+/* =========================================
+   Sidebar
+   ========================================= */
 .main-content { display: flex; flex: 1; position: relative; overflow: hidden; }
 .sidebar {
   position: absolute; top: 0; left: -320px;
@@ -80,12 +90,12 @@ body, html, #root {
   background: var(--bg-surface); border-right: 1px solid var(--border-color);
   display: flex; flex-direction: column;
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: 200; box-shadow: 4px 0 24px rgba(0,0,0,0.2);
+  z-index: 200; box-shadow: 4px 0 24px rgba(0,0,0,0.15);
 }
 .sidebar.open { transform: translateX(320px); }
 .overlay {
-  position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(4px); z-index: 150;
+  position: absolute; inset: 0; background: rgba(0, 0, 0, 0.4);
+  z-index: 150; animation: fadeIn 0.2s ease;
 }
 .sidebar-header {
   padding: 16px; font-size: 0.85rem; font-weight: 600;
@@ -95,8 +105,8 @@ body, html, #root {
 }
 .sidebar-search {
   display: flex; align-items: center; gap: 8px;
-  padding: 10px 16px; background: var(--bg-elevated);
-  margin: 12px; border-radius: 10px; border: 1px solid transparent;
+  padding: 10px 12px; background: var(--bg-elevated);
+  margin: 12px; border-radius: 10px; border: 1px solid var(--border-color);
   transition: border-color 0.2s;
 }
 .sidebar-search:focus-within { border-color: var(--accent); }
@@ -105,14 +115,14 @@ body, html, #root {
   color: var(--text-primary); flex: 1; outline: none; font-size: 0.9rem;
 }
 .sidebar-actions {
-  padding: 0 12px 12px; display: flex; flex-direction: column; gap: 4px;
+  padding: 0 12px 12px; display: flex; flex-direction: column; gap: 2px;
   border-bottom: 1px solid var(--border-color);
 }
 .sidebar-actions button {
   display: flex; align-items: center; gap: 12px;
-  padding: 10px 16px; background: transparent; border: none;
+  padding: 12px 16px; background: transparent; border: none;
   color: var(--text-primary); font-size: 0.9rem; font-weight: 500;
-  border-radius: 10px; text-align: left; cursor: pointer;
+  border-radius: 8px; text-align: left; cursor: pointer;
   transition: background 0.2s;
 }
 .sidebar-actions button:hover { background: var(--bg-elevated); }
@@ -121,18 +131,19 @@ body, html, #root {
 .file-list { list-style: none; padding: 8px; overflow-y: auto; flex: 1; }
 .file-list li {
   display: flex; align-items: center; gap: 10px;
-  padding: 10px 12px; border-radius: 10px;
+  padding: 10px 12px; border-radius: 8px;
   font-size: 0.9rem; color: var(--text-secondary);
   cursor: pointer; transition: background 0.2s;
 }
 .file-list li:hover { background: var(--bg-elevated); }
 .file-list li.active {
   background: var(--accent-glow); color: var(--accent); font-weight: 600;
-  border-left: 3px solid var(--accent);
 }
 .file-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Editor */
+/* =========================================
+   Editor Pane
+   ========================================= */
 .editor-section {
   flex: 1; display: flex; flex-direction: column;
   background: var(--bg-base); min-height: 0; overflow: hidden;
@@ -142,12 +153,6 @@ body, html, #root {
   background: var(--bg-surface); border-bottom: 1px solid var(--border-color);
   font-size: 0.85rem; font-family: var(--font-mono);
   color: var(--text-secondary); gap: 8px;
-  position: relative;
-}
-.editor-header::after {
-  content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 2px;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  opacity: 0.3;
 }
 .editor-actions { margin-left: auto; display: flex; gap: 4px; }
 .editor-wrapper { flex: 1; position: relative; min-height: 0; overflow: hidden; }
@@ -162,16 +167,19 @@ body, html, #root {
 .empty-state p { font-size: 0.95rem; }
 .empty-state button {
   margin-top: 8px; padding: 12px 24px;
-  background: var(--accent); color: #fff; border: none; border-radius: 12px;
+  background: var(--accent); color: #fff; border: none; border-radius: 10px;
   display: flex; gap: 8px; align-items: center; justify-content: center;
-  font-weight: 600; cursor: pointer; font-size: 1rem;
-  transition: all 0.2s; box-shadow: 0 4px 12px var(--accent-glow);
+  font-weight: 600; cursor: pointer; font-size: 0.95rem;
+  transition: all 0.2s;
 }
-.empty-state button:active { transform: scale(0.95); }
+.empty-state button:hover { background: var(--accent-hover); }
+.empty-state button:active { transform: scale(0.96); }
 
-/* Mobile Toolbar & Snippets */
+/* =========================================
+   Mobile Toolbar & Snippets (App-like)
+   ========================================= */
 .mobile-keyboard-toolbar {
-  display: flex; align-items: center; padding: 10px 12px;
+  display: flex; align-items: center; padding: 8px 12px;
   background: var(--bg-surface); border-top: 1px solid var(--border-color); gap: 8px;
   overflow-x: auto; scrollbar-width: none;
 }
@@ -180,8 +188,8 @@ body, html, #root {
   flex: 0 0 auto; display: flex; align-items: center; justify-content: center;
   padding: 10px 16px; background: var(--bg-elevated);
   border: 1px solid var(--border-color); color: var(--text-primary);
-  border-radius: 24px; font-size: 0.9rem; font-weight: 500;
-  transition: all 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  border-radius: 10px; font-size: 0.9rem; font-weight: 500;
+  transition: all 0.15s;
 }
 .mobile-keyboard-toolbar button:active { transform: scale(0.95); background: var(--border-color); }
 .mobile-keyboard-toolbar button.delete-btn { color: var(--danger); }
@@ -194,8 +202,8 @@ body, html, #root {
 .snippet-bar::-webkit-scrollbar { display: none; }
 .snippet-bar button {
   padding: 6px 14px; background: var(--bg-elevated); border: 1px solid var(--border-color);
-  border-radius: 20px; color: var(--text-primary); font-family: var(--font-mono); font-size: 0.8rem;
-  flex: 0 0 auto; cursor: pointer; transition: all 0.2s;
+  border-radius: 8px; color: var(--text-primary); font-family: var(--font-mono); font-size: 0.8rem;
+  flex: 0 0 auto; cursor: pointer; transition: all 0.15s;
 }
 .snippet-bar button:active { transform: scale(0.95); background: var(--border-color); }
 
@@ -206,34 +214,30 @@ body, html, #root {
 .select-bar button {
   flex: 0 0 auto; display: flex; align-items: center; gap: 4px;
   padding: 6px 12px; background: var(--bg-elevated); border: 1px solid var(--border-color);
-  border-radius: 8px; color: var(--text-primary); font-size: 0.8rem; transition: all 0.2s;
+  border-radius: 8px; color: var(--text-primary); font-size: 0.8rem; transition: all 0.15s;
 }
 .select-bar button.active { border-color: var(--accent); color: var(--accent); }
 .select-bar button:active:not(:disabled) { transform: scale(0.95); }
 
-/* Modals (Glassmorphism) */
+/* =========================================
+   Modals (Solid, No Blur, High Performance)
+   ========================================= */
 .modal-overlay {
   position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6);
-  backdrop-filter: blur(8px); z-index: 2000;
-  display: flex; justify-content: center; align-items: flex-end;
+  z-index: 2000; display: flex; justify-content: center; align-items: flex-end;
   animation: fadeIn 0.2s ease;
 }
 .modal-content, .command-palette, .custom-alert-box {
-  background: rgba(22, 27, 34, 0.95);
-  backdrop-filter: blur(16px);
+  background: var(--bg-surface);
   width: 100%; max-width: 500px;
-  border-radius: 24px 24px 0 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: none; padding: 20px;
+  border-radius: 20px 20px 0 0;
+  border: 1px solid var(--border-color);
+  border-bottom: none; padding: 24px;
   display: flex; flex-direction: column;
   animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   max-height: 90vh; overflow-y: auto;
-  box-shadow: 0 -8px 32px rgba(0,0,0,0.4);
-  padding-bottom: calc(20px + env(safe-area-inset-bottom));
-}
-.light-mode .modal-content, .light-mode .command-palette, .light-mode .custom-alert-box {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(0, 0, 0, 0.05);
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.2);
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }
 @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -245,33 +249,34 @@ body, html, #root {
 }
 .modal-header h2 { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.3px; }
 
-/* Menu Sections */
+/* Menu Sections (App-like) */
 .menu-section { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
 .section-title {
   font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;
-  letter-spacing: 1px; font-weight: 600; margin-bottom: 4px;
+  letter-spacing: 1px; font-weight: 700; margin-bottom: 4px;
   display: flex; align-items: center; gap: 6px;
 }
 .menu-btn {
-  display: flex; align-items: center; gap: 12px;
-  padding: 14px 16px; background: var(--bg-elevated);
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px; background: var(--bg-elevated);
   border: 1px solid transparent; border-radius: 12px;
   color: var(--text-primary); font-size: 0.95rem; font-weight: 500;
-  text-align: left; cursor: pointer; transition: all 0.2s;
+  text-align: left; cursor: pointer; transition: all 0.15s ease;
 }
 .menu-btn:hover { border-color: var(--border-color); background: var(--bg-surface); }
 .menu-btn:active { transform: scale(0.98); }
+.menu-btn svg { color: var(--accent); }
 
 .setting-row {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 12px 16px; background: var(--bg-elevated);
+  padding: 14px 16px; background: var(--bg-elevated);
   border-radius: 12px; color: var(--text-primary);
 }
 .setting-row span { display: flex; align-items: center; gap: 12px; font-weight: 500; font-size: 0.95rem; }
 .toggle-btn {
-  padding: 6px 12px; border-radius: 20px; border: none;
-  background: var(--border-color); color: var(--text-primary);
-  font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+  padding: 6px 14px; border-radius: 20px; border: none;
+  background: var(--border-color); color: var(--text-secondary);
+  font-size: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
 }
 .toggle-btn.active { background: var(--accent); color: #fff; }
 
@@ -279,9 +284,9 @@ body, html, #root {
 .theme-picker label { display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; }
 .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .theme-chip {
-  padding: 12px; background: var(--bg-elevated); border: 1px solid var(--border-color);
-  border-radius: 12px; color: var(--text-primary); font-size: 0.9rem; cursor: pointer;
-  transition: all 0.2s;
+  padding: 14px; background: var(--bg-elevated); border: 1px solid var(--border-color);
+  border-radius: 12px; color: var(--text-primary); font-size: 0.9rem; font-weight: 500; cursor: pointer;
+  transition: all 0.15s;
 }
 .theme-chip.active { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .theme-chip:active { transform: scale(0.96); }
@@ -290,11 +295,13 @@ body, html, #root {
 .setting-item label { display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; }
 .setting-item input[type=range] { width: 100%; accent-color: var(--accent); }
 
-/* Alert Dialog (New File / Close File) */
+/* =========================================
+   Alerts (New File / Close File)
+   ========================================= */
 .custom-alert-box {
-  background: var(--bg-surface); border-radius: 24px; margin: 20px;
+  background: var(--bg-surface); border-radius: 20px; margin: 20px;
   padding: 24px; display: flex; flex-direction: column; align-items: center; text-align: center;
-  border: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color);
+  border: 1px solid var(--border-color);
 }
 .alert-icon { margin-bottom: 16px; }
 .alert-icon.success { color: var(--success); }
@@ -311,15 +318,17 @@ body, html, #root {
 .alert-input:focus { border-color: var(--accent); }
 .alert-actions { display: flex; gap: 12px; width: 100%; }
 .alert-btn {
-  flex: 1; padding: 14px; border-radius: 12px;
+  flex: 1; padding: 14px; border-radius: 10px;
   border: none; font-size: 1rem; font-weight: 600; cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.15s;
 }
 .alert-btn.cancel { background: var(--bg-elevated); color: var(--text-primary); }
 .alert-btn.confirm { background: var(--accent); color: #fff; }
 .alert-btn:active { transform: scale(0.96); }
 
-/* Status Bar */
+/* =========================================
+   Status Bar
+   ========================================= */
 .status-bar {
   display: flex; justify-content: space-between; align-items: center;
   background: var(--bg-surface); padding: 8px 16px;
@@ -328,21 +337,23 @@ body, html, #root {
   z-index: 50;
 }
 
-/* Context Menu */
+/* =========================================
+   Context Menu & Toast
+   ========================================= */
 .ctx-backdrop { position: fixed; inset: 0; z-index: 998; background: transparent; }
 .ctx-menu {
   position: fixed; z-index: 999; min-width: 200px; padding: 6px;
   display: flex; flex-direction: column; gap: 2px;
-  background: rgba(22, 27, 34, 0.95); backdrop-filter: blur(12px);
+  background: var(--bg-surface);
   border: 1px solid var(--border-color); border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
   animation: fadeIn 0.15s ease-out;
 }
 .ctx-menu button {
   display: flex; align-items: center; gap: 10px; width: 100%;
   padding: 10px 12px; background: none; border: none; border-radius: 8px;
   color: var(--text-primary); font-size: 0.9rem; text-align: left; cursor: pointer;
-  transition: background 0.2s;
+  transition: background 0.15s;
 }
 .ctx-menu button:hover:not(:disabled) { background: var(--bg-elevated); }
 .ctx-menu button:disabled { opacity: 0.4; }
@@ -353,25 +364,26 @@ body, html, #root {
 }
 .ctx-sep { height: 1px; background: var(--border-color); margin: 4px 6px; }
 
-/* Toast */
 .copy-toast {
   position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
   z-index: 3000; background: var(--bg-elevated); color: var(--text-primary);
   border: 1px solid var(--border-color); padding: 10px 20px;
   border-radius: 24px; font-size: 0.85rem; font-weight: 500;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); pointer-events: none;
-  animation: slideUpToast 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); pointer-events: none;
+  animation: slideUpToast 0.3s ease-out;
 }
 @keyframes slideUpToast {
   from { opacity: 0; transform: translate(-50%, 20px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* Preview Panel */
+/* =========================================
+   Preview Panel
+   ========================================= */
 .preview-panel {
   position: absolute; inset: 0; background: var(--bg-base);
   z-index: 300; display: flex; flex-direction: column;
-  animation: fadeIn 0.3s ease;
+  animation: fadeIn 0.2s ease;
 }
 .preview-header {
   display: flex; justify-content: space-between; align-items: center;
@@ -380,13 +392,8 @@ body, html, #root {
 }
 .preview-body { flex: 1; overflow: auto; display: flex; justify-content: center; background: #fff; }
 
-/* Font Picker Select */
-select.alert-input {
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%238B949E%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px top 50%;
-  background-size: 10px auto;
-  padding-right: 30px;
-}
+/* Smooth Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-secondary); }
