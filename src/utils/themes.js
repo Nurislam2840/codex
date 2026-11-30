@@ -4,14 +4,14 @@ const makeRules = (p) => [
   { token: 'comment', foreground: p.comment, fontStyle: 'italic' },
   { token: 'comment.doc', foreground: p.comment, fontStyle: 'italic' },
   
-  // কীওয়ার্ড (import, const, let, return, if, else)
+  // কীওয়ার্ড (import, const, return)
   { token: 'keyword', foreground: p.keyword },
   { token: 'keyword.control', foreground: p.keyword },
   { token: 'keyword.operator', foreground: p.text },
   { token: 'keyword.package', foreground: p.keyword },
   { token: 'keyword.modifier', foreground: p.keyword },
   
-  // স্ট্রিং (যেমন: 'jszip', "hello")
+  // স্ট্রিং
   { token: 'string', foreground: p.string },
   { token: 'string.escape', foreground: p.number },
   
@@ -22,43 +22,37 @@ const makeRules = (p) => [
   { token: 'regexp', foreground: p.string },
   { token: 'constant', foreground: p.number },
   
-  // ফাংশন (যেমন: useState, handleSave)
+  // ফাংশন
   { token: 'function', foreground: p.function },
   
-  // ভেরিয়েবল (যেমন: App, theme, fontSize)
+  // ভেরিয়েবল
   { token: 'variable', foreground: p.variable },
   { token: 'variable.predefined', foreground: p.variable },
   { token: 'variable.name', foreground: p.variable },
   { token: 'identifier', foreground: p.variable },
   
-  // টাইপ, ক্লাস ও অ্যাট্রিবিউট
+  // টাইপ ও ক্লাস
   { token: 'type', foreground: p.type },
   { token: 'type.identifier', foreground: p.type },
   { token: 'type.primitive', foreground: p.type },
   { token: 'class', foreground: p.type },
   { token: 'annotation', foreground: p.function },
   
-  // ডিলিমিটার, ব্র্যাকেট ও অপারেটর
+  // ব্র্যাকেট ও অপারেটর
   { token: 'delimiter', foreground: p.text },
   { token: 'delimiter.bracket', foreground: p.text },
   { token: 'delimiter.parenthesis', foreground: p.text },
   { token: 'operator', foreground: p.text },
   
-  // HTML/JSX ট্যাগ
+  // JSX ট্যাগ
   { token: 'tag', foreground: p.keyword },
   { token: 'attribute.name', foreground: p.variable },
   { token: 'attribute.value', foreground: p.string },
-  { token: 'metatag.jsx', foreground: p.keyword },
-  { token: 'tag.jsx', foreground: p.keyword },
-  { token: 'attribute.name.jsx', foreground: p.variable },
-  { token: 'attribute.value.jsx', foreground: p.string },
 ];
 
 export const THEME_OPTIONS = [
-  { id: 'tech-dark', label: 'Tech Dark', light: false },
-  { id: 'midnight-luxe', label: 'Midnight Luxe', light: false },
-  { id: 'vs-light', label: 'Light', light: true },
-  { id: 'pearl-ivory', label: 'Pearl Ivory', light: true },
+  { id: 'tech-dark', label: 'Premium Dark', light: false },
+  { id: 'pearl-ivory', label: 'Soft Light', light: true },
 ];
 
 export const MONACO_THEMES = {
@@ -66,84 +60,29 @@ export const MONACO_THEMES = {
     base: 'vs-dark',
     inherit: true,
     rules: makeRules({
-      text: 'D4D4D4', 
-      comment: '6A9955', 
-      keyword: 'C586C0', 
-      string: 'CE9178',  
-      number: 'B5CEA8',  
-      function: 'DCDCAA', 
-      variable: '9CDCFE', 
-      type: '4EC9B0',     
+      text: 'E6EDF3',       // মূল টেক্সট: উজ্জ্বল ধূসর-সাদা
+      comment: '8B949E',    // কমেন্ট: সফট ধূসর
+      keyword: 'FF7B72',    // কীওয়ার্ড: সফট কমলা-লাল
+      string: 'A5D6FF',     // স্ট্রিং: হালকা নীল
+      number: '79C0FF',     // নাম্বার: উজ্জ্বল নীল
+      function: 'D2A8FF',   // ফাংশন: হালকা বেগুনি
+      variable: 'E6EDF3',   // ভেরিয়েবল: উজ্জ্বল সাদা
+      type: '7EE787',       // টাইপ/ক্লাস: সফট সবুজ
     }),
     colors: {
-      'editor.background': '#1E1E1E',
-      'editor.foreground': '#D4D4D4',
-      'editorLineNumber.foreground': '#858585',
-      'editorLineNumber.activeForeground': '#C6C6C6',
-      'editorCursor.foreground': '#AEAFAD',
+      'editor.background': '#0D1117', // গাঢ় প্রিমিয়াম ব্যাকগ্রাউন্ড
+      'editor.foreground': '#E6EDF3',
+      'editorLineNumber.foreground': '#484F58',
+      'editorLineNumber.activeForeground': '#E6EDF3',
+      'editorCursor.foreground': '#58A6FF',
       'editor.selectionBackground': '#264F78',
-      'editor.inactiveSelectionBackground': '#3A3D41',
-      'editor.lineHighlightBackground': '#2A2D2E',
-      'editor.lineHighlightBorder': '#282828',
-      'editorIndentGuide.background': '#404040',
-      'editorIndentGuide.activeBackground': '#707070',
-      'editorBracketMatch.background': '#0064001a',
-      'editorBracketMatch.border': '#888888',
-    },
-  },
-  
-  'midnight-luxe': {
-    base: 'vs-dark',
-    inherit: true,
-    rules: makeRules({
-      text: 'C0CAF5', 
-      comment: '565F89', 
-      keyword: 'BB9AF7', 
-      string: '9ECE6A',  
-      number: 'FF9E64',  
-      function: '7AA2F7', 
-      variable: 'C0CAF5', 
-      type: '2AC3DE',     
-    }),
-    colors: {
-      'editor.background': '#1A1B26',
-      'editorGutter.background': '#16161E',
-      'editor.foreground': '#C0CAF5',
-      'editor.lineHighlightBackground': '#24283B',
-      'editor.lineHighlightBorder': '#24283B00',
-      'editor.selectionBackground': '#364A82',
-      'editor.inactiveSelectionBackground': '#2E3C64',
-      'editorCursor.foreground': '#C0CAF5',
-      'editorLineNumber.foreground': '#3B4261',
-      'editorLineNumber.activeForeground': '#7AA2F7',
-      'editorIndentGuide.background': '#2A2E42',
-      'editorIndentGuide.activeBackground': '#3B4261',
-    },
-  },
-  
-  'vs-light': {
-    base: 'vs',
-    inherit: true,
-    rules: makeRules({
-      text: '000000', 
-      comment: '008000', 
-      keyword: 'AF00DB', 
-      string: 'A31515',  
-      number: '098658',  
-      function: '795E26', 
-      variable: '001080', 
-      type: '267F99',     
-    }),
-    colors: {
-      'editor.background': '#FFFFFF',
-      'editor.foreground': '#000000',
-      'editorLineNumber.foreground': '#237893',
-      'editorLineNumber.activeForeground': '#0B216F',
-      'editorCursor.foreground': '#000000',
-      'editor.selectionBackground': '#ADD6FF',
-      'editor.inactiveSelectionBackground': '#E5EBF1',
-      'editor.lineHighlightBackground': '#F3F3F3',
-      'editor.lineHighlightBorder': '#F3F3F3',
+      'editor.inactiveSelectionBackground': '#1F2A3A',
+      'editor.lineHighlightBackground': '#161B22',
+      'editor.lineHighlightBorder': '#161B22',
+      'editorIndentGuide.background': '#21262D',
+      'editorIndentGuide.activeBackground': '#30363D',
+      'editorBracketMatch.background': '#005F0000',
+      'editorBracketMatch.border': '#58A6FF',
     },
   },
   
@@ -151,28 +90,29 @@ export const MONACO_THEMES = {
     base: 'vs',
     inherit: true,
     rules: makeRules({
-      text: '2E3440', 
-      comment: '7C8593', 
-      keyword: '7C3AED', 
-      string: '15803D',  
-      number: 'C2410C',  
-      function: '1D4ED8', 
-      variable: '2E3440', 
-      type: '136F63',     
+      text: '24292F',       // মূল টেক্সট: গাঢ় ধূসর
+      comment: '6E7781',    // কমেন্ট: মাঝারি ধূসর
+      keyword: 'CF222E',    // কীওয়ার্ড: গাঢ় লাল
+      string: '0A3069',     // স্ট্রিং: গাঢ় নীল
+      number: '0550AE',     // নাম্বার: নীল
+      function: '8250DF',   // ফাংশন: বেগুনি
+      variable: '24292F',   // ভেরিয়েবল: গাঢ় কালো/ধূসর
+      type: '116329',       // টাইপ/ক্লাস: সবুজ
     }),
     colors: {
-      'editor.background': '#FAFAF7',
-      'editorGutter.background': '#F0EFEA',
-      'editor.foreground': '#2E3440',
-      'editor.lineHighlightBackground': '#EEF2F8',
-      'editor.lineHighlightBorder': '#EEF2F800',
-      'editor.selectionBackground': '#D5E3F7',
-      'editor.inactiveSelectionBackground': '#E4ECF7',
-      'editorCursor.foreground': '#2E3440',
-      'editorLineNumber.foreground': '#A3A8B3',
-      'editorLineNumber.activeForeground': '#2E3440',
-      'editorIndentGuide.background': '#E2E0D8',
-      'editorIndentGuide.activeBackground': '#C9C6BA',
+      'editor.background': '#F6F8FA', // সফট লাইট ব্যাকগ্রাউন্ড
+      'editor.foreground': '#24292F',
+      'editorLineNumber.foreground': '#8C959F',
+      'editorLineNumber.activeForeground': '#24292F',
+      'editorCursor.foreground': '#0969DA',
+      'editor.selectionBackground': '#B6D4FE',
+      'editor.inactiveSelectionBackground': '#DDF4FF',
+      'editor.lineHighlightBackground': '#EAEEF2',
+      'editor.lineHighlightBorder': '#EAEEF2',
+      'editorIndentGuide.background': '#D0D7DE',
+      'editorIndentGuide.activeBackground': '#8C959F',
+      'editorBracketMatch.background': '#E6FFEC',
+      'editorBracketMatch.border': '#0969DA',
     },
   },
 };
