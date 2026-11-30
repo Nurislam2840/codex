@@ -51,12 +51,10 @@ body, html, #root {
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   overflow: hidden;
-  transition: background-color 0.3s ease;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* =========================================
-   Top Bar (Solid & Clean)
-   ========================================= */
+/* Top Bar */
 .top-bar {
   display: flex; justify-content: space-between; align-items: center;
   background: var(--bg-surface); padding: 10px 16px; height: 56px;
@@ -67,9 +65,7 @@ body, html, #root {
 .logo-icon { color: var(--accent); }
 .actions { display: flex; gap: 4px; align-items: center; }
 
-/* =========================================
-   Buttons (Minimal & Tactile)
-   ========================================= */
+/* Buttons */
 .icon-btn {
   background: transparent; border: none; color: var(--text-secondary);
   padding: 8px; border-radius: 8px;
@@ -80,9 +76,7 @@ body, html, #root {
 .icon-btn:active { transform: scale(0.92); background: var(--border-color); }
 .icon-btn.saved { color: var(--success); }
 
-/* =========================================
-   Sidebar
-   ========================================= */
+/* Sidebar */
 .main-content { display: flex; flex: 1; position: relative; overflow: hidden; }
 .sidebar {
   position: absolute; top: 0; left: -320px;
@@ -141,9 +135,7 @@ body, html, #root {
 }
 .file-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* =========================================
-   Editor Pane
-   ========================================= */
+/* Editor Pane */
 .editor-section {
   flex: 1; display: flex; flex-direction: column;
   background: var(--bg-base); min-height: 0; overflow: hidden;
@@ -157,7 +149,7 @@ body, html, #root {
 .editor-actions { margin-left: auto; display: flex; gap: 4px; }
 .editor-wrapper { flex: 1; position: relative; min-height: 0; overflow: hidden; }
 
-/* Empty State (Welcome Screen) */
+/* Empty State */
 .empty-state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   height: 100%; gap: 16px; color: var(--text-secondary); padding: 24px;
@@ -175,9 +167,7 @@ body, html, #root {
 .empty-state button:hover { background: var(--accent-hover); }
 .empty-state button:active { transform: scale(0.96); }
 
-/* =========================================
-   Mobile Toolbar & Snippets (App-like)
-   ========================================= */
+/* Mobile Toolbar */
 .mobile-keyboard-toolbar {
   display: flex; align-items: center; padding: 8px 12px;
   background: var(--bg-surface); border-top: 1px solid var(--border-color); gap: 8px;
@@ -219,9 +209,7 @@ body, html, #root {
 .select-bar button.active { border-color: var(--accent); color: var(--accent); }
 .select-bar button:active:not(:disabled) { transform: scale(0.95); }
 
-/* =========================================
-   Modals (Solid, No Blur, High Performance)
-   ========================================= */
+/* Modals */
 .modal-overlay {
   position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6);
   z-index: 2000; display: flex; justify-content: center; align-items: flex-end;
@@ -249,7 +237,7 @@ body, html, #root {
 }
 .modal-header h2 { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.3px; }
 
-/* Menu Sections (App-like) */
+/* Menu Sections */
 .menu-section { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
 .section-title {
   font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;
@@ -295,9 +283,7 @@ body, html, #root {
 .setting-item label { display: block; font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 8px; }
 .setting-item input[type=range] { width: 100%; accent-color: var(--accent); }
 
-/* =========================================
-   Alerts (New File / Close File)
-   ========================================= */
+/* Alerts */
 .custom-alert-box {
   background: var(--bg-surface); border-radius: 20px; margin: 20px;
   padding: 24px; display: flex; flex-direction: column; align-items: center; text-align: center;
@@ -326,9 +312,7 @@ body, html, #root {
 .alert-btn.confirm { background: var(--accent); color: #fff; }
 .alert-btn:active { transform: scale(0.96); }
 
-/* =========================================
-   Status Bar
-   ========================================= */
+/* Status Bar */
 .status-bar {
   display: flex; justify-content: space-between; align-items: center;
   background: var(--bg-surface); padding: 8px 16px;
@@ -337,9 +321,7 @@ body, html, #root {
   z-index: 50;
 }
 
-/* =========================================
-   Context Menu & Toast
-   ========================================= */
+/* Context Menu */
 .ctx-backdrop { position: fixed; inset: 0; z-index: 998; background: transparent; }
 .ctx-menu {
   position: fixed; z-index: 999; min-width: 200px; padding: 6px;
@@ -364,6 +346,7 @@ body, html, #root {
 }
 .ctx-sep { height: 1px; background: var(--border-color); margin: 4px 6px; }
 
+/* Toast */
 .copy-toast {
   position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%);
   z-index: 3000; background: var(--bg-elevated); color: var(--text-primary);
@@ -377,9 +360,7 @@ body, html, #root {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* =========================================
-   Preview Panel
-   ========================================= */
+/* Preview Panel */
 .preview-panel {
   position: absolute; inset: 0; background: var(--bg-base);
   z-index: 300; display: flex; flex-direction: column;
@@ -392,7 +373,7 @@ body, html, #root {
 }
 .preview-body { flex: 1; overflow: auto; display: flex; justify-content: center; background: #fff; }
 
-/* Smooth Scrollbar */
+/* Scrollbar */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
