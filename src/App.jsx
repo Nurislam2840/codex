@@ -35,6 +35,7 @@ import { getLanguage } from './utils/languages';
 import { buildPreviewHtml } from './utils/previewBuilder';
 import { formatCode } from './utils/format';
 import { downloadBlob } from './utils/download';
+import { parseSnippet } from './utils/snippets';
 
 import './App.css';
 
@@ -127,6 +128,38 @@ export default function App() {
     () => updateSetting('theme', isLight ? 'dark' : 'light'),
     [isLight, updateSetting]
   );
+
+  // Mobile gestures: swipe right from the screen edge to open the explorer,
+  // swipe left on the open explorer to close it.
+  useEffect(() => {
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+    const onStart = (e) => {
+      const t = e.touches[0];
+      if (sidebarOpen ? t.clientX < 320 : t.clientX < 24) {
+        tracking = true;
+        startX = t.clientX;
+        startY = t.clientY;
+      }
+    };
+    const onEnd = (e) => {
+      if (!tracking) return;
+      tracking = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - startX;
+      const dy = Math.abs(t.clientY - startY);
+      if (dy > 48) return;
+      if (!sidebarOpen && dx > 64) setSidebarOpen(true);
+      if (sidebarOpen && dx < -64) setSidebarOpen(false);
+    };
+    window.addEventListener('touchstart', onStart, { passive: true });
+    window.addEventListener('touchend', onEnd, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onStart);
+      window.removeEventListener('touchend', onEnd);
+    };
+  }, [sidebarOpen]);
 
   useEffect(() => {
     if (!sharedFile) return;
@@ -330,6 +363,19 @@ export default function App() {
     editorRef.current?.getAction('actions.find')?.run();
   }, []);
 
+  // Inserts a snippet at the cursor and places the caret at the "|" marker.
+  const insertSnippet = useCallback((template) => {
+    const ed = editorRef.current;
+    const model = ed?.getModel();
+    const sel = ed?.getSelection();
+    if (!ed || !model || !sel) return;
+    const { text, caret } = parseSnippet(template);
+    const startOffset = model.getOffsetAt({ lineNumber: sel.startLineNumber, column: sel.startColumn });
+    ed.executeEdits('snippet', [{ range: sel, text, forceMoveMarkers: true }]);
+    ed.setPosition(model.getPositionAt(startOffset + caret));
+    ed.focus();
+  }, []);
+
   const handleRun = useCallback(() => {
     setShowPreview(true);
     clearLogs();
@@ -515,11 +561,15 @@ export default function App() {
                       onSelectLine={editor.selectLine}
                       onSelectAll={editor.selectAll}
                       onCopy={handleCopy}
+                      onCut={handleCut}
+                      onPaste={handlePaste}
                       onClear={editor.clearSelection}
                       hasSelection={selectionCount > 0}
                     />
                   </div>
-                  {settings.showSnippets && <SnippetBar onInsert={editor.insert} />}
+                  {settings.showSnippets && (
+                    <SnippetBar language={activeFile.language} onInsert={insertSnippet} />
+                  )}
                 </>
               )}
             </>

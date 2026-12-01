@@ -68,6 +68,7 @@ input, textarea, select { user-select: text; -webkit-user-select: text; }
 button { font: inherit; color: inherit; }
 
 html, body, #root {
+  -webkit-touch-callout: none;
   height: 100%;
   width: 100%;
   overflow: hidden;
@@ -294,49 +295,53 @@ html, body, #root {
   .touch-only { display: none; }
 }
 
-.mobile-keyboard-toolbar {
-  display: flex; align-items: center; gap: 6px;
-  padding: 8px 10px; overflow-x: auto; scrollbar-width: none;
+/* Editor key bar (above the on-screen keyboard) */
+.kbar {
+  display: flex; align-items: center; gap: 4px;
+  height: 48px; padding: 0 8px; flex-shrink: 0;
   background: var(--surface); border-top: 1px solid var(--border);
+  overflow-x: auto; scrollbar-width: none;
 }
-.mobile-keyboard-toolbar::-webkit-scrollbar { display: none; }
-.mobile-keyboard-toolbar button {
-  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
-  min-width: 42px; height: 36px; padding: 0 12px;
-  background: var(--surface-2); border: 1px solid var(--border);
-  border-radius: 9px; color: var(--text); font-size: 0.85rem; font-weight: 500;
-  transition: transform 0.1s ease, background 0.15s ease;
+.kbar::-webkit-scrollbar { display: none; }
+.kbar-group { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+.kbar-sep { width: 1px; height: 22px; background: var(--border); flex-shrink: 0; margin: 0 4px; }
+.kbar button {
+  flex-shrink: 0; min-width: 40px; height: 36px; padding: 0 9px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: transparent; border: 1px solid transparent; border-radius: 9px;
+  color: var(--text-2); font-size: 0.82rem; font-weight: 600; cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
-.mobile-keyboard-toolbar button:active { transform: scale(0.95); background: var(--surface-3); }
-.mobile-keyboard-toolbar button.delete-btn { color: var(--danger); }
+.kbar button:active { transform: scale(0.94); background: var(--surface-3); color: var(--text); }
+.kbar button.kbar-text { font-family: var(--font-mono); }
+.kbar button.active { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.kbar button.danger { color: var(--danger); }
+.kbar button:disabled { opacity: 0.35; }
 
+/* Snippet bar: chips depend on the language of the open file */
 .snippet-bar {
-  display: flex; gap: 6px; padding: 8px 10px; overflow-x: auto; scrollbar-width: none;
-  background: var(--surface); border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 6px;
+  height: 46px; padding: 0 8px; flex-shrink: 0;
+  overflow-x: auto; scrollbar-width: none;
+  background: var(--surface-2); border-top: 1px solid var(--border);
 }
 .snippet-bar::-webkit-scrollbar { display: none; }
-.snippet-bar button {
-  flex: 0 0 auto; height: 32px; padding: 0 12px;
-  background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
-  color: var(--text); font-family: var(--font-mono); font-size: 0.78rem; cursor: pointer;
-  transition: transform 0.1s ease, background 0.15s ease;
+.snippet-lang {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  height: 26px; min-width: 32px; padding: 0 8px; border-radius: 7px;
+  font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700;
+  color: var(--badge);
+  background: color-mix(in srgb, var(--badge) 16%, transparent);
 }
-.snippet-bar button:hover { background: var(--surface-3); }
-.snippet-bar button:active { transform: scale(0.95); }
-
-.select-bar {
-  display: flex; gap: 6px; padding: 8px 10px; overflow-x: auto; scrollbar-width: none;
-  background: var(--surface); border-top: 1px solid var(--border);
+.snippet-chip {
+  flex-shrink: 0; height: 32px; padding: 0 11px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px;
+  color: var(--text); font-family: var(--font-mono); font-size: 0.78rem; white-space: pre;
+  cursor: pointer; transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
 }
-.select-bar button {
-  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px;
-  height: 32px; padding: 0 12px;
-  background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
-  color: var(--text); font-size: 0.8rem; transition: all 0.15s ease;
-}
-.select-bar button.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-.select-bar button:disabled { opacity: 0.4; }
-.select-bar button:active:not(:disabled) { transform: scale(0.95); }
+.snippet-chip:active { transform: scale(0.94); background: var(--accent-soft); border-color: var(--accent); }
+.snippet-chip.symbol { color: var(--accent); }
+.snippet-divider { flex-shrink: 0; width: 1px; height: 20px; background: var(--border-strong); margin: 0 2px; }
 
 /* ---------- Status bar ---------- */
 .status-bar {
@@ -732,4 +737,27 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+
+/* ---------- Touch devices ---------- */
+@media (hover: none) {
+  /* No hover on phones: keep row actions and tab close buttons visible */
+  .file-actions, .tab-close { opacity: 1; }
+  .icon-btn { width: 40px; height: 40px; min-width: 40px; }
+  .file-item { padding: 11px 10px 11px 12px; }
+  .sidebar-foot .btn { height: 42px; }
+  .tab { min-width: 0; }
+}
+
+@media (max-width: 600px) {
+  .top-bar { height: 50px; }
+  .tab { max-width: 170px; }
+  .toast { bottom: calc(env(safe-area-inset-bottom) + 132px); }
+  .template-grid { grid-template-columns: 1fr 1fr; }
+  .console-panel { height: 42%; }
+  /* 16px inputs stop iOS and Android from zooming when a field is focused */
+  input, select, textarea { font-size: 16px; }
+  .sheet { max-height: 92dvh; }
+  .sheet-head h2 { font-size: 1.1rem; }
 }

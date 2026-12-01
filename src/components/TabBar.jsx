@@ -1,10 +1,18 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { FiX } from 'react-icons/fi';
 import LangBadge from './LangBadge';
 
 export default function TabBar({ files, activeId, dirtyIds, onSelect, onClose }) {
+  const barRef = useRef(null);
+
+  // Keep the active tab visible when switching files or opening new ones.
+  useEffect(() => {
+    const el = barRef.current?.querySelector('.tab.active');
+    el?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  }, [activeId, files.length]);
+
   return (
-    <div className="tab-bar" role="tablist">
+    <div className="tab-bar" role="tablist" ref={barRef}>
       {files.map(f => {
         const active = f.id === activeId;
         return (
@@ -27,7 +35,7 @@ export default function TabBar({ files, activeId, dirtyIds, onSelect, onClose })
               onClick={(e) => { e.stopPropagation(); onClose(f.id); }}
               aria-label={`Close ${f.name}`}
             >
-              <FiX size={12} />
+              <FiX size={13} />
             </button>
           </div>
         );
