@@ -1,26 +1,30 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import JSZip from 'jszip';
 import LZString from 'lz-string';
-import { 
-  FiPlus, FiCode, FiShare2, FiDownloadCloud, FiSave, 
-  FiAlignLeft, FiSun, FiSearch, FiTerminal 
+import {
+  FiPlus, FiShare2, FiDownload, FiSave, FiAlignLeft, FiSearch, FiPlay,
+  FiSun, FiMoon, FiMaximize2, FiCommand, FiArchive, FiFilePlus, FiCode,
+  FiMinimize2,
 } from 'react-icons/fi';
 
 import TopBar from './components/TopBar';
 import Sidebar from './components/Sidebar';
+import TabBar from './components/TabBar';
 import EditorPane from './components/EditorPane';
 import MobileToolbar from './components/MobileToolbar';
 import SnippetBar from './components/SnippetBar';
 import LivePreview from './components/LivePreview';
 import StatusBar from './components/StatusBar';
-import SettingsModal from './components/SettingsModal';
 import CommandPalette from './components/CommandPalette';
 import ContextMenu from './components/ContextMenu';
 import CustomAlert from './components/CustomAlert';
-import AboutModal from './components/AboutModal';
 import ShortcutsModal from './components/ShortcutsModal';
+import SettingsSheet from './components/SettingsSheet';
+import NewFileSheet from './components/NewFileSheet';
+import AboutSheet from './components/AboutSheet';
+import PrivacySheet from './components/PrivacySheet';
 
-import { useSettings, FONT_MIN, FONT_MAX } from './hooks/useSettings';
+import { useSettings } from './hooks/useSettings';
 import { useFiles } from './hooks/useFiles';
 import { usePreview } from './hooks/usePreview';
 import { useToast } from './hooks/useToast';
@@ -28,190 +32,254 @@ import { useEditorActions } from './hooks/useEditorActions';
 
 import { isLightTheme } from './utils/themes';
 import { getLanguage } from './utils/languages';
+import { buildPreviewHtml } from './utils/previewBuilder';
+import { formatCode } from './utils/format';
+import { downloadBlob } from './utils/download';
 
 import './App.css';
 
+// Reads a code share link (#code=...) once when the app starts.
+const readSharedCode = () => {
+  const hash = window.location.hash;
+  if (!hash.startsWith('#code=')) return null;
+  try {
+    const code = LZString.decompressFromEncodedURIComponent(hash.slice(6));
+    if (!code) return null;
+    return {
+      id: 'shared-' + Date.now().toString(36),
+      name: 'shared.js',
+      language: getLanguage('shared.js'),
+      content: code,
+    };
+  } catch {
+    return null;
+  }
+};
+
+const CLOSED_ALERT = {
+  visible: false, type: 'info', title: '', message: '',
+  isPrompt: false, defaultValue: '', onConfirm: null,
+};
+
 export default function App() {
-  const { theme, setTheme, fontSize, setFontSize } = useSettings();
-  
-  const [autoSave, setAutoSave] = useState(true);
-  const [fontFamily, setFontFamily] = useState("'JetBrains Mono', monospace");
+  const { settings, updateSetting, resetSettings } = useSettings();
+  const [sharedFile] = useState(readSharedCode);
+  const { toastMsg, showToast } = useToast();
+
+  const [alertConfig, setAlertConfig] = useState(CLOSED_ALERT);
+  const showAlert = useCallback((type, title, message, isPrompt = false, onConfirm = null, defaultValue = '') => {
+    setAlertConfig({ visible: true, type, title, message, isPrompt, onConfirm, defaultValue });
+  }, []);
+  const closeAlert = useCallback(() => setAlertConfig(a => ({ ...a, visible: false })), []);
 
   const {
-    files, setFiles, activeFile, activeFileId, setActiveFileId,
-    lastSaveTime, justSaved, flashSaved, showUnsavedDot,
-    updateContent, createFile, renameFile, deleteFile, reorderFile,
-  } = useFiles(autoSave); // <-- AutoSave Connected
+    files, openFiles, activeFile, activeId, openFile, closeTab,
+    createFile, renameFile, duplicateFile, deleteFile, reorderFile,
+    updateContent, commit, justSaved, lastSaveTime, dirtyIds,
+  } = useFiles({ autoSave: settings.autoSave, sharedFile });
 
   const {
-    showPreview, toggle: togglePreview, setShowPreview,
-    logs, filteredLogs, clearLogs, showConsole, setShowConsole,
-    filter, setFilter, device, setDevice, buildHtml,
+    showPreview, setShowPreview, logs, filteredLogs, clearLogs,
+    showConsole, setShowConsole, filter, setFilter, device, setDevice,
   } = usePreview();
 
-  const { toastMsg, showToast } = useToast();
-  
+  const [previewHtml, setPreviewHtml] = useState('');
+  const filesRef = useRef(files);
+  filesRef.current = files;
+  const rebuildPreview = useCallback(() => setPreviewHtml(buildPreviewHtml(filesRef.current)), []);
+
+  // Rebuild the preview shortly after edits, instead of on every keystroke.
+  useEffect(() => {
+    if (!showPreview) return undefined;
+    const t = setTimeout(rebuildPreview, 300);
+    return () => clearTimeout(t);
+  }, [files, showPreview, rebuildPreview]);
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [showPalette, setShowPalette] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-  const [showShortcuts, setShowShortcuts] = useState(false);
-  const [showAbout, setShowAbout] = useState(false);
-  const [zenMode, setZenMode] = useState(false);
-  const [recentCommands, setRecentCommands] = useState([]);
-  const [cursorPos, setCursorPos] = useState({ line: 1, col: 1 });
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [sheet, setSheet] = useState(null); // settings | newfile | about | privacy | shortcuts
+  const [zen, setZen] = useState(false);
+  const [cursor, setCursor] = useState({ line: 1, col: 1 });
   const [selectionCount, setSelectionCount] = useState(0);
   const [selectionMode, setSelectionMode] = useState(false);
   const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0 });
+  const [recentCommands, setRecentCommands] = useState([]);
 
   const editorRef = useRef(null);
   const selectionModeRef = useRef(false);
   const selectionAnchorRef = useRef(null);
-
+  const pendingSaveRef = useRef(false);
   const editor = useEditorActions(editorRef);
 
-  const [alertConfig, setAlertConfig] = useState({
-    visible: false, type: 'info', title: '', message: '',
-    isPrompt: false, defaultValue: '', onConfirm: null,
-  });
+  const isLight = isLightTheme(settings.theme);
+  const existingNames = useMemo(() => files.map(f => f.name.toLowerCase()), [files]);
+  const closeSheet = useCallback(() => setSheet(null), []);
+  const toggleTheme = useCallback(
+    () => updateSetting('theme', isLight ? 'dark' : 'light'),
+    [isLight, updateSetting]
+  );
 
-  const showAlert = useCallback((type, title, message, isPrompt = false, onConfirm = null, defaultValue = '') => {
-    setAlertConfig({ visible: true, type, title, message, isPrompt, onConfirm, defaultValue });
-  }, []);
+  useEffect(() => {
+    if (!sharedFile) return;
+    window.history.replaceState(null, '', window.location.pathname);
+    showAlert('success', 'Code loaded', `${sharedFile.name} was opened from the share link.`);
+  }, [sharedFile, showAlert]);
 
-  const isLight = isLightTheme(theme);
+  // ---- File actions -------------------------------------------------------
 
   const handleNewFile = useCallback(() => {
-    showAlert('info', 'New File', 'Enter file name (e.g. script.py):', true, (name) => {
-      if (!name) return;
-      createFile(name);
-      setSidebarOpen(false);
-    });
-  }, [showAlert, createFile]);
+    setSidebarOpen(false);
+    setPaletteOpen(false);
+    setSheet('newfile');
+  }, []);
+
+  const handleCreateFromSheet = useCallback((name, content) => {
+    createFile(name, content);
+    setSheet(null);
+    showToast(`${name} created`);
+  }, [createFile, showToast]);
 
   const handleRename = useCallback((id) => {
-    const file = files.find(f => f.id === id); if (!file) return;
-    showAlert('info', 'Rename File', 'Enter new file name:', true, (name) => {
-      if (!name || name === file.name) return;
-      renameFile(id, name);
+    const file = files.find(f => f.id === id);
+    if (!file) return;
+    showAlert('info', 'Rename file', 'Enter a new name for this file.', true, (name) => {
+      const clean = (name || '').trim();
+      if (!clean || clean === file.name) return;
+      if (existingNames.includes(clean.toLowerCase())) {
+        showAlert('danger', 'Name taken', 'A file with this name already exists.');
+        return;
+      }
+      renameFile(id, clean);
     }, file.name);
-  }, [files, showAlert, renameFile]);
+  }, [files, existingNames, showAlert, renameFile]);
 
   const handleDelete = useCallback((id) => {
-    showAlert('danger', 'Close File', 'Are you sure? Unsaved changes will be lost.', false, () => deleteFile(id));
-  }, [showAlert, deleteFile]);
+    const file = files.find(f => f.id === id);
+    if (!file) return;
+    showAlert(
+      'danger', 'Delete file',
+      `"${file.name}" will be permanently deleted from this device.`,
+      false,
+      () => { deleteFile(id); showToast('File deleted'); }
+    );
+  }, [files, showAlert, deleteFile, showToast]);
+
+  const handleDuplicate = useCallback((id) => {
+    duplicateFile(id);
+    showToast('File duplicated');
+  }, [duplicateFile, showToast]);
 
   const handleImportDevice = useCallback((name, content) => {
-    const newFile = { id: Date.now().toString(), name, path: name, language: getLanguage(name), content };
-    setFiles(prev => [...prev, newFile]);
-    setActiveFileId(newFile.id);
+    createFile(name, content);
     setSidebarOpen(false);
-    showAlert('success', 'File Opened', `${name} loaded!`);
-  }, [setFiles, setActiveFileId, showAlert]);
+    showToast(`${name} opened`);
+  }, [createFile, showToast]);
 
   const handleImportUrl = useCallback(() => {
-    showAlert('info', 'Import from URL', 'Enter file URL:', true, async (url) => {
-      if (!url) return;
+    showAlert('info', 'Import from URL', 'Paste the link to a text or code file.', true, async (url) => {
+      const clean = (url || '').trim();
+      if (!clean) return;
       try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const res = await fetch(clean);
+        if (!res.ok) throw new Error(`Server responded with ${res.status}`);
         const text = await res.text();
-        const name = url.split('/').pop().split('?')[0] || 'imported.txt';
-        handleImportDevice(name, text);
+        const last = decodeURIComponent(clean.split('?')[0].split('/').pop() || '');
+        handleImportDevice(last || 'imported.txt', text);
       } catch (err) {
-        showAlert('danger', 'Import Failed', err.message);
+        showAlert('danger', 'Import failed', err.message || 'Could not fetch this link.');
       }
     });
   }, [showAlert, handleImportDevice]);
 
-  const handleExportZip = useCallback(async () => {
+  const exportZip = useCallback(async () => {
     try {
       const zip = new JSZip();
-      files.forEach(f => zip.file(f.name, f.content));
+      const seen = new Set();
+      files.forEach(f => {
+        const name = seen.has(f.name) ? `${f.id}-${f.name}` : f.name;
+        seen.add(f.name);
+        zip.file(name, f.content);
+      });
       const blob = await zip.generateAsync({ type: 'blob' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'codex-project.zip'; a.click();
-      URL.revokeObjectURL(url);
-      showAlert('success', 'Exported!', 'Project exported as ZIP archive.');
+      downloadBlob(blob, 'codex-project.zip');
+      showToast('Project exported');
     } catch (err) {
-      showAlert('danger', 'Export Failed', err.message);
+      showAlert('danger', 'Export failed', err.message);
     }
-  }, [files, showAlert]);
+  }, [files, showAlert, showToast]);
 
-  const handleShareUrl = useCallback(() => {
+  const downloadFile = useCallback(async () => {
     if (!activeFile) return;
-    try {
-      const compressed = LZString.compressToEncodedURIComponent(activeFile.content);
-      const url = `${window.location.origin}${window.location.pathname}#code=${compressed}`;
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(url)
-          .then(() => showAlert('success', 'Link Copied!', 'Share this URL to load the code.'))
-          .catch(() => showAlert('info', 'Share URL', url));
-      } else {
-        showAlert('info', 'Share URL', url);
+    const blob = new Blob([activeFile.content], { type: 'text/plain;charset=utf-8' });
+    if ('showSaveFilePicker' in window && window.isSecureContext) {
+      try {
+        const handle = await window.showSaveFilePicker({ suggestedName: activeFile.name });
+        const writable = await handle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        showToast('Saved to device');
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
       }
-    } catch {
-      showAlert('danger', 'Share Failed', 'Could not generate share link.');
     }
-  }, [activeFile, showAlert]);
+    downloadBlob(blob, activeFile.name);
+    showToast('Downloaded');
+  }, [activeFile, showToast]);
+
+  const handleShare = useCallback(() => {
+    if (!activeFile) return;
+    const compressed = LZString.compressToEncodedURIComponent(activeFile.content);
+    const url = `${window.location.origin}${window.location.pathname}#code=${compressed}`;
+    const fallback = () => showAlert('info', 'Share link', url);
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(() => showToast('Share link copied'), fallback);
+    } else {
+      fallback();
+    }
+  }, [activeFile, showAlert, showToast]);
+
+  // ---- Editor actions -----------------------------------------------------
 
   const handleFormat = useCallback(async () => {
     if (!activeFile) return;
     try {
-      const prettier = await import('prettier/standalone');
-      let parser = 'babel';
-      let plugins = [await import('prettier/plugins/babel'), await import('prettier/plugins/estree')];
-      const lang = activeFile.language;
-      if (lang === 'html') { parser = 'html'; plugins = [await import('prettier/plugins/html')]; }
-      else if (lang === 'css') { parser = 'css'; plugins = [await import('prettier/plugins/postcss')]; }
-      else if (lang === 'json') { parser = 'json'; plugins = [await import('prettier/plugins/babel'), await import('prettier/plugins/estree')]; }
-      else if (lang === 'markdown') { parser = 'markdown'; plugins = [await import('prettier/plugins/babel'), await import('prettier/plugins/estree')]; }
-      else if (!['javascript', 'typescript'].includes(lang)) {
-        showAlert('info', 'Formatting', 'Auto-formatting is best supported for HTML, CSS, JS, JSON, MD.');
-        return;
-      }
-      const formatted = await prettier.format(activeFile.content, {
-        parser, plugins, tabWidth: 4, singleQuote: true, semi: true,
-      });
+      const formatted = await formatCode(activeFile.content, activeFile.language, settings.tabSize);
       updateContent(formatted);
-      showAlert('success', 'Formatted!', `${activeFile.name} formatted successfully.`);
+      showToast('Formatted');
     } catch (err) {
-      showAlert('danger', 'Format Failed', err.message || 'Check syntax errors.');
+      if (/not supported/i.test(err.message)) {
+        showAlert('info', 'Format', err.message);
+      } else {
+        showAlert('danger', 'Format failed', err.message || 'Check the syntax and try again.');
+      }
     }
-  }, [activeFile, updateContent, showAlert]);
+  }, [activeFile, settings.tabSize, updateContent, showAlert, showToast]);
 
   const handleSave = useCallback(async () => {
-    if (!activeFile) return;
-    try {
-      if ('showSaveFilePicker' in window && window.isSecureContext) {
-        const ext = activeFile.name.split('.').pop().toLowerCase();
-        const mime = { html: 'text/html', css: 'text/css', js: 'application/javascript', json: 'application/json' }[ext] || 'text/plain';
-        try {
-          const handle = await window.showSaveFilePicker({
-            suggestedName: activeFile.name,
-            types: [{ description: 'Code', accept: { [mime]: ['.' + ext] } }],
-          });
-          const writable = await handle.createWritable();
-          await writable.write(activeFile.content);
-          await writable.close();
-          flashSaved();
-          showAlert('success', 'Saved!', 'File saved to storage.');
+    if (settings.formatOnSave && activeFile) {
+      try {
+        const formatted = await formatCode(activeFile.content, activeFile.language, settings.tabSize);
+        if (formatted !== activeFile.content) {
+          updateContent(formatted);
+          pendingSaveRef.current = true; // saved by the effect below, once the formatted text is in state
           return;
-        } catch (err) {
-          if (err.name === 'AbortError') return;
         }
+      } catch {
+        /* unsupported language or syntax error: save as written */
       }
-      const blob = new Blob([activeFile.content], { type: 'text/plain' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = activeFile.name; a.click();
-      URL.revokeObjectURL(url);
-      flashSaved();
-      showAlert('success', 'Downloaded!', `${activeFile.name} saved.`);
-    } catch (err) {
-      showAlert('danger', 'Save Failed', 'Could not save file.');
     }
-  }, [activeFile, flashSaved, showAlert]);
+    commit();
+    showToast('Saved');
+  }, [settings.formatOnSave, settings.tabSize, activeFile, updateContent, commit, showToast]);
+
+  useEffect(() => {
+    if (pendingSaveRef.current) {
+      pendingSaveRef.current = false;
+      commit();
+      showToast('Formatted and saved');
+    }
+  }, [files, commit, showToast]);
 
   const handleCut = useCallback(async () => {
     const text = editor.getSelectedText();
@@ -219,16 +287,22 @@ export default function App() {
     try {
       await navigator.clipboard.writeText(text);
       editor.deleteSelection();
-      showToast('কাট হয়েছে ✓');
-    } catch { showAlert('danger', 'Cut failed', 'Clipboard denied.'); }
+      showToast('Cut');
+    } catch {
+      showAlert('danger', 'Cut failed', 'Clipboard access was denied.');
+    }
     setContextMenu(c => ({ ...c, visible: false }));
   }, [editor, showToast, showAlert]);
 
   const handleCopy = useCallback(async () => {
     const text = editor.getSelectedText();
     if (!text) return;
-    try { await navigator.clipboard.writeText(text); showToast('কপি হয়েছে ✓'); }
-    catch { showAlert('danger', 'Copy failed', 'Clipboard denied.'); }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Copied');
+    } catch {
+      showAlert('danger', 'Copy failed', 'Clipboard access was denied.');
+    }
     setContextMenu(c => ({ ...c, visible: false }));
   }, [editor, showToast, showAlert]);
 
@@ -236,64 +310,27 @@ export default function App() {
     try {
       const text = await navigator.clipboard.readText();
       editor.replaceSelection(text);
-      showToast('পেস্ট হয়েছে ✓');
-    } catch { showAlert('danger', 'Paste Failed', 'Allow clipboard access.'); }
+      showToast('Pasted');
+    } catch {
+      showAlert('danger', 'Paste failed', 'Allow clipboard access and try again.');
+    }
     setContextMenu(c => ({ ...c, visible: false }));
   }, [editor, showToast, showAlert]);
 
   const handleFind = useCallback(() => {
-    if (editorRef.current) {
-      editorRef.current.getAction('actions.find').run();
-    }
+    editorRef.current?.getAction('actions.find')?.run();
   }, []);
 
-  const handleRunCode = useCallback(() => {
+  const handleRun = useCallback(() => {
     setShowPreview(true);
     clearLogs();
-    showToast('Running code...');
-  }, [clearLogs, showToast]);
+    rebuildPreview();
+  }, [setShowPreview, clearLogs, rebuildPreview]);
 
-  useEffect(() => {
-    const hash = window.location.hash;
-    if (!hash.startsWith('#code=')) return;
-    try {
-      const decompressed = LZString.decompressFromEncodedURIComponent(hash.slice(6));
-      if (decompressed) {
-        const newFile = {
-          id: Date.now().toString(), name: 'shared.js', path: 'shared.js',
-          language: 'javascript', content: decompressed,
-        };
-        setFiles(prev => [...prev, newFile]);
-        setActiveFileId(newFile.id);
-        // Delay Alert for proper render
-        setTimeout(() => {
-          showAlert('success', 'Code Loaded', 'Shared code has been loaded.');
-        }, 500);
-        window.history.replaceState(null, '', window.location.pathname);
-      }
-    } catch {}
-  }, []);
-
-  useEffect(() => {
-    const onKey = (e) => {
-      const mod = e.ctrlKey || e.metaKey;
-      if (mod && e.key === 's') { e.preventDefault(); handleSave(); }
-      else if (mod && e.key === 'Enter') { e.preventDefault(); togglePreview(); }
-      else if (mod && e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); setShowPalette(p => !p); }
-      else if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); handleFormat(); }
-      else if (mod && e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); handleNewFile(); }
-      else if (mod && e.key === 'f') { e.preventDefault(); handleFind(); }
-      else if (mod && e.key === '/') { e.preventDefault(); setShowShortcuts(s => !s); }
-      else if (e.key === 'Escape') {
-        setShowShortcuts(false);
-        setShowPalette(false);
-        setShowSettings(false);
-        setContextMenu(c => ({ ...c, visible: false }));
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [handleSave, togglePreview, handleFormat, handleNewFile, handleFind]);
+  const togglePreview = useCallback(() => {
+    if (showPreview) setShowPreview(false);
+    else handleRun();
+  }, [showPreview, setShowPreview, handleRun]);
 
   const toggleSelectMode = useCallback(() => {
     const next = !selectionModeRef.current;
@@ -307,16 +344,18 @@ export default function App() {
     editorRef.current = ed;
     window.monaco = monaco;
 
-    ed.onDidChangeCursorPosition((e) => setCursorPos({ line: e.position.lineNumber, col: e.position.column }));
-    ed.onDidChangeCursorSelection((e) => {
-      const model = ed.getModel(); if (!model) return;
+    ed.onDidChangeCursorPosition(e => setCursor({ line: e.position.lineNumber, col: e.position.column }));
+    ed.onDidChangeCursorSelection(e => {
+      const model = ed.getModel();
+      if (!model) return;
       const sel = e.selection;
       setSelectionCount(sel && !sel.isEmpty() ? model.getValueInRange(sel).length : 0);
     });
 
-    ed.onMouseDown((e) => {
+    ed.onMouseDown(e => {
       if (!selectionModeRef.current) return;
-      const pos = e.target.position; if (!pos) return;
+      const pos = e.target.position;
+      if (!pos) return;
       if (!selectionAnchorRef.current) {
         selectionAnchorRef.current = pos;
         ed.setPosition(pos);
@@ -327,9 +366,10 @@ export default function App() {
       ed.setSelection(editor.safeRange(a.lineNumber, a.column, pos.lineNumber, pos.column));
     });
 
-    ed.onContextMenu((e) => {
+    ed.onContextMenu(e => {
       e.event.preventDefault();
-      let x = window.innerWidth / 2, y = window.innerHeight / 2;
+      let x = window.innerWidth / 2;
+      let y = window.innerHeight / 2;
       if (e.event.posx !== undefined) { x = e.event.posx; y = e.event.posy; }
       setContextMenu({
         visible: true,
@@ -339,112 +379,160 @@ export default function App() {
     });
   }, [editor.safeRange]);
 
+  // ---- Keyboard -----------------------------------------------------------
+
+  const keyHandlersRef = useRef({});
+  keyHandlersRef.current = {
+    handleSave, togglePreview, handleFormat, handleNewFile, handleFind,
+    toggleSidebar: () => setSidebarOpen(v => !v),
+    openPalette: () => setPaletteOpen(p => !p),
+    openShortcuts: () => setSheet('shortcuts'),
+    openSettings: () => setSheet('settings'),
+    closeAll: () => {
+      setSheet(null);
+      setPaletteOpen(false);
+      setContextMenu(c => ({ ...c, visible: false }));
+    },
+  };
+
+  useEffect(() => {
+    const onKey = (e) => {
+      const h = keyHandlersRef.current;
+      if (e.key === 'Escape') { h.closeAll(); return; }
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod) return;
+      const key = e.key.toLowerCase();
+      if (e.shiftKey && key === 'p') { e.preventDefault(); h.openPalette(); }
+      else if (e.shiftKey && key === 'f') { e.preventDefault(); h.handleFormat(); }
+      else if (e.shiftKey && key === 'n') { e.preventDefault(); h.handleNewFile(); }
+      else if (key === 's') { e.preventDefault(); h.handleSave(); }
+      else if (e.key === 'Enter') { e.preventDefault(); h.togglePreview(); }
+      else if (key === 'f') { e.preventDefault(); h.handleFind(); }
+      else if (key === 'b') { e.preventDefault(); h.toggleSidebar(); }
+      else if (e.key === '/') { e.preventDefault(); h.openShortcuts(); }
+      else if (e.key === ',') { e.preventDefault(); h.openSettings(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // ---- Command palette ----------------------------------------------------
+
   const commands = useMemo(() => [
-    { id: 'new', label: 'New File', icon: <FiPlus />, action: handleNewFile },
-    { id: 'format', label: 'Format Document', icon: <FiAlignLeft />, action: handleFormat },
-    { id: 'save', label: 'Save to Device', icon: <FiSave />, action: handleSave },
-    { id: 'export', label: 'Export Project ZIP', icon: <FiDownloadCloud />, action: handleExportZip },
-    { id: 'share', label: 'Share via URL', icon: <FiShare2 />, action: handleShareUrl },
-    { id: 'theme', label: 'Toggle Theme', icon: <FiSun />, action: () => setTheme(t => t === 'tech-dark' ? 'vs-light' : 'tech-dark') },
-    { id: 'find', label: 'Find & Replace', icon: <FiSearch />, action: handleFind },
-    { id: 'run', label: 'Run Code', icon: <FiTerminal />, action: handleRunCode },
-  ], [handleNewFile, handleFormat, handleSave, handleExportZip, handleShareUrl, setTheme, handleFind, handleRunCode]);
+    { id: 'new', label: 'New file', icon: <FiFilePlus />, action: handleNewFile },
+    { id: 'format', label: 'Format document', icon: <FiAlignLeft />, action: handleFormat },
+    { id: 'save', label: 'Save', icon: <FiSave />, action: handleSave },
+    { id: 'download', label: 'Download current file', icon: <FiDownload />, action: downloadFile },
+    { id: 'zip', label: 'Export project as ZIP', icon: <FiArchive />, action: exportZip },
+    { id: 'share', label: 'Copy share link', icon: <FiShare2 />, action: handleShare },
+    { id: 'find', label: 'Find and replace', icon: <FiSearch />, action: handleFind },
+    { id: 'run', label: 'Run preview', icon: <FiPlay />, action: handleRun },
+    { id: 'theme', label: isLight ? 'Switch to Midnight theme' : 'Switch to Daylight theme', icon: isLight ? <FiMoon /> : <FiSun />, action: toggleTheme },
+    { id: 'zen', label: zen ? 'Exit zen mode' : 'Zen mode', icon: zen ? <FiMinimize2 /> : <FiMaximize2 />, action: () => setZen(z => !z) },
+    { id: 'shortcuts', label: 'Keyboard shortcuts', icon: <FiCommand />, action: () => setSheet('shortcuts') },
+  ], [handleNewFile, handleFormat, handleSave, downloadFile, exportZip, handleShare, handleFind, handleRun, isLight, toggleTheme, zen]);
 
   const runCommand = useCallback((cmd) => {
-    setShowPalette(false);
+    setPaletteOpen(false);
     setRecentCommands(prev => [cmd.id, ...prev.filter(id => id !== cmd.id)].slice(0, 5));
     cmd.action();
   }, []);
 
+  // ---- Render -------------------------------------------------------------
+
   return (
-    <div className={`app-container ${isLight ? 'light-mode' : ''} ${zenMode ? 'zen-mode' : ''}`}>
-      
-      {!zenMode && (
+    <div className={`app ${isLight ? 'theme-light' : 'theme-dark'} ${zen ? 'is-zen' : ''}`}>
+      {!zen && (
         <TopBar
           isLight={isLight}
-          theme={theme}
-          onToggleTheme={() => setTheme(isLight ? 'tech-dark' : 'vs-light')}
-          sidebarOpen={sidebarOpen}
           onToggleSidebar={() => setSidebarOpen(v => !v)}
-          onPreview={togglePreview}
+          onToggleTheme={toggleTheme}
+          onRun={handleRun}
           onSave={handleSave}
           justSaved={justSaved}
-          onSettings={() => setShowSettings(true)}
-          fontSize={fontSize}
-          setFontSize={setFontSize}
-          FONT_MIN={FONT_MIN}
-          FONT_MAX={FONT_MAX}
+          onActions={() => setPaletteOpen(true)}
+          onSettings={() => setSheet('settings')}
         />
       )}
 
-      <main className="main-content">
-        {!zenMode && (
+      <div className="workspace">
+        {!zen && (
           <Sidebar
             open={sidebarOpen}
             onClose={() => setSidebarOpen(false)}
             files={files}
-            activeFileId={activeFileId}
-            onSelectFile={setActiveFileId}
-            onCreateFile={handleNewFile}
+            activeId={activeId}
+            onSelect={openFile}
+            onNewFile={handleNewFile}
             onImportDevice={handleImportDevice}
             onImportUrl={handleImportUrl}
-            onExportZip={handleExportZip}
-            onShareUrl={handleShareUrl}
-            onRenameFile={handleRename}
-            onDeleteFile={handleDelete}
-            onReorderFile={reorderFile}
+            onRename={handleRename}
+            onDuplicate={handleDuplicate}
+            onDelete={handleDelete}
+            onReorder={reorderFile}
           />
         )}
 
-        <section className="editor-section">
+        <section className="editor-column">
           {activeFile ? (
             <>
+              {!zen && (
+                <TabBar
+                  files={openFiles}
+                  activeId={activeId}
+                  dirtyIds={dirtyIds}
+                  onSelect={openFile}
+                  onClose={closeTab}
+                />
+              )}
               <EditorPane
-                activeFile={activeFile}
-                theme={theme}
-                fontSize={fontSize}
-                fontFamily={fontFamily}
+                file={activeFile}
+                settings={settings}
                 onChange={updateContent}
                 onMount={handleMount}
-                showUnsavedDot={showUnsavedDot}
-                onFormat={handleFormat}
               />
-              {!zenMode && (
+              {!zen && (
                 <>
-                  <MobileToolbar
-                    onUndo={editor.undo}
-                    onRedo={editor.redo}
-                    onTab={editor.tab}
-                    onEnter={editor.enter}
-                    onDelete={editor.backspace}
-                    selectionMode={selectionMode}
-                    onToggleSelectMode={toggleSelectMode}
-                    onSelectLine={editor.selectLine}
-                    onSelectAll={editor.selectAll}
-                    onCopy={handleCopy}
-                    onClear={editor.clearSelection}
-                    hasSelection={selectionCount > 0}
-                  />
-                  <SnippetBar onInsert={editor.insert} />
+                  <div className="touch-only">
+                    <MobileToolbar
+                      onUndo={editor.undo}
+                      onRedo={editor.redo}
+                      onTab={editor.tab}
+                      onEnter={editor.enter}
+                      onDelete={editor.backspace}
+                      selectionMode={selectionMode}
+                      onToggleSelectMode={toggleSelectMode}
+                      onSelectLine={editor.selectLine}
+                      onSelectAll={editor.selectAll}
+                      onCopy={handleCopy}
+                      onClear={editor.clearSelection}
+                      hasSelection={selectionCount > 0}
+                    />
+                  </div>
+                  {settings.showSnippets && <SnippetBar onInsert={editor.insert} />}
                 </>
               )}
             </>
           ) : (
             <div className="empty-state">
-              <FiCode size={64} color="#58A6FF" />
-              <h2>Welcome to CodeX</h2>
-              <p>Premium Web Code Editor</p>
-              <button onClick={handleNewFile}><FiPlus size={16} /> Create New File</button>
+              <div className="empty-mark"><FiCode size={26} /></div>
+              <h2>Start building</h2>
+              <p>Create a file from a template, or open one from your device.</p>
+              <div className="empty-actions">
+                <button className="btn primary" onClick={handleNewFile}><FiPlus size={16} /> New file</button>
+                <button className="btn" onClick={() => setSidebarOpen(true)}>Open explorer</button>
+              </div>
             </div>
           )}
         </section>
 
         {showPreview && (
           <LivePreview
-            html={buildHtml(files)}
+            html={previewHtml}
             device={device}
             setDevice={setDevice}
             onClose={() => setShowPreview(false)}
+            onRerun={handleRun}
             showConsole={showConsole}
             setShowConsole={setShowConsole}
             logs={filteredLogs}
@@ -453,43 +541,47 @@ export default function App() {
             clearLogs={clearLogs}
           />
         )}
-      </main>
+      </div>
 
-      {!zenMode && (
+      {!zen && (
         <StatusBar
-          language={activeFile?.language}
-          cursor={cursorPos}
+          file={activeFile}
+          dirty={activeFile ? dirtyIds.has(activeFile.id) : false}
+          cursor={cursor}
+          selection={selectionCount}
           lastSaveTime={lastSaveTime}
+          tabSize={settings.tabSize}
           onSave={handleSave}
         />
       )}
 
-      {showSettings && (
-        <SettingsModal
-          onClose={() => setShowSettings(false)}
-          theme={theme}
-          setTheme={setTheme}
-          fontSize={fontSize}
-          setFontSize={setFontSize}
-          onOpenPalette={() => { setShowSettings(false); setShowPalette(true); }}
-          onOpenShortcuts={() => { setShowSettings(false); setShowShortcuts(true); }}
-          onZen={() => setZenMode(z => !z)}
-          onAbout={() => { setShowSettings(false); setShowAbout(true); }}
-          FONT_MIN={FONT_MIN}
-          FONT_MAX={FONT_MAX}
-          onFind={handleFind}
-          onRunCode={handleRunCode}
-          autoSave={autoSave}
-          onToggleAutoSave={() => setAutoSave(!autoSave)}
-          fontFamily={fontFamily}
-          setFontFamily={setFontFamily}
-          language={activeFile?.language}
-        />
+      {zen && (
+        <button className="zen-exit" onClick={() => setZen(false)} title="Exit zen mode">
+          <FiMinimize2 size={14} /> Exit zen
+        </button>
       )}
 
+      {sheet === 'settings' && (
+        <SettingsSheet
+          settings={settings}
+          onChange={updateSetting}
+          onReset={resetSettings}
+          onClose={closeSheet}
+          onShortcuts={() => setSheet('shortcuts')}
+          onPrivacy={() => setSheet('privacy')}
+          onAbout={() => setSheet('about')}
+        />
+      )}
+      {sheet === 'newfile' && (
+        <NewFileSheet onClose={closeSheet} onCreate={handleCreateFromSheet} existingNames={existingNames} />
+      )}
+      {sheet === 'about' && <AboutSheet onClose={closeSheet} />}
+      {sheet === 'privacy' && <PrivacySheet onClose={closeSheet} />}
+      {sheet === 'shortcuts' && <ShortcutsModal onClose={closeSheet} />}
+
       <CommandPalette
-        open={showPalette}
-        onClose={() => setShowPalette(false)}
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
         commands={commands}
         recentIds={recentCommands}
         onRun={runCommand}
@@ -506,21 +598,9 @@ export default function App() {
         hasSelection={selectionCount > 0}
       />
 
-      <CustomAlert 
-        config={alertConfig} 
-        onClose={() => setAlertConfig(a => ({ ...a, visible: false }))} 
-      />
+      <CustomAlert config={alertConfig} onClose={closeAlert} />
 
-      {showAbout && (
-        <AboutModal onClose={() => setShowAbout(false)} />
-      )}
-      
-      <ShortcutsModal 
-        open={showShortcuts} 
-        onClose={() => setShowShortcuts(false)} 
-      />
-
-      {toastMsg && <div className="copy-toast">{toastMsg}</div>}
+      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
     </div>
   );
 }

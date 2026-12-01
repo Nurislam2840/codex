@@ -1,74 +1,90 @@
 import React, { useState, useRef } from 'react';
-import {
-  FiSearch, FiPlus, FiUpload, FiLink, FiDownloadCloud, FiShare2,
-} from 'react-icons/fi';
+import { FiSearch, FiPlus, FiUpload, FiLink, FiX } from 'react-icons/fi';
 import FileListItem from './FileListItem';
-import { getLanguage, ACCEPTED_EXTENSIONS } from '../utils/languages';
+import { ACCEPTED_EXTENSIONS } from '../utils/languages';
 
 export default function Sidebar({
-  open, onClose, files, activeFileId, onSelectFile,
-  onCreateFile, onImportDevice, onImportUrl, onExportZip, onShareUrl,
-  onRenameFile, onDeleteFile, onReorderFile,
+  open, onClose, files, activeId, onSelect, onNewFile,
+  onImportDevice, onImportUrl, onRename, onDuplicate, onDelete, onReorder,
 }) {
   const [query, setQuery] = useState('');
-  const [draggingId, setDraggingId] = useState(null);
-  const fileInputRef = useRef(null);
+  const [dragId, setDragId] = useState(null);
+  const inputRef = useRef(null);
 
-  const filtered = files.filter(f => f.name.toLowerCase().includes(query.toLowerCase()));
+  const q = query.trim().toLowerCase();
+  const list = q ? files.filter(f => f.name.toLowerCase().includes(q)) : files;
 
   const handleLocalFile = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (ev) => onImportDevice(file.name, ev.target.result);
+    reader.onload = (ev) => onImportDevice(file.name, String(ev.target.result ?? ''));
     reader.readAsText(file);
-    e.target.value = null;
+    e.target.value = '';
   };
 
   return (
     <>
-      <aside className={`sidebar ${open ? 'open' : ''}`}>
-        <div className="sidebar-header">
-          <span>Explorer</span>
-          <button onClick={onCreateFile} className="icon-btn"><FiPlus size={18} /></button>
+      <aside className={`sidebar ${open ? 'open' : ''}`} aria-hidden={!open}>
+        <div className="sidebar-head">
+          <div className="sidebar-title">
+            <span className="eyebrow">Explorer</span>
+            <span className="count">{files.length}</span>
+          </div>
+          <div className="sidebar-head-actions">
+            <button className="icon-btn accent" onClick={onNewFile} title="New file" aria-label="New file">
+              <FiPlus size={18} />
+            </button>
+            <button className="icon-btn" onClick={onClose} title="Close" aria-label="Close explorer">
+              <FiX size={18} />
+            </button>
+          </div>
         </div>
-        <div className="sidebar-search">
-          <FiSearch size={16} color="var(--text-secondary)" />
+
+        <div className="search">
+          <FiSearch size={15} />
           <input
-            type="text" placeholder="Search files..."
-            value={query} onChange={(e) => setQuery(e.target.value)}
+            type="text"
+            placeholder="Search files"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <div className="sidebar-actions">
-          <button onClick={() => fileInputRef.current.click()}><FiUpload size={16} /> Open from Device</button>
-          <button onClick={onImportUrl}><FiLink size={16} /> Import URL</button>
-          <button onClick={onExportZip}><FiDownloadCloud size={16} /> Export Project</button>
-          <button onClick={onShareUrl}><FiShare2 size={16} /> Share Code</button>
-          <input
-            type="file" ref={fileInputRef} style={{ display: 'none' }}
-            accept={ACCEPTED_EXTENSIONS}
-            onChange={handleLocalFile}
-          />
-        </div>
+
         <ul className="file-list">
-          {filtered.map(f => (
+          {list.map(f => (
             <FileListItem
               key={f.id}
               file={f}
-              active={activeFileId === f.id}
-              dragging={draggingId === f.id}
-              onClick={() => { onSelectFile(f.id); setQuery(''); onClose(); }} // <-- Clear Query Fix
-              onRename={onRenameFile}
-              onDelete={onDeleteFile}
-              onDragStart={(e, id) => { setDraggingId(id); e.dataTransfer.effectAllowed = 'move'; }}
-              onDragOver={() => {}}
-              onDrop={(e, toId) => { if (draggingId && draggingId !== toId) onReorderFile(draggingId, toId); setDraggingId(null); }}
+              active={f.id === activeId}
+              dragging={dragId === f.id}
+              onOpen={() => { onSelect(f.id); setQuery(''); onClose(); }}
+              onRename={onRename}
+              onDuplicate={onDuplicate}
+              onDelete={onDelete}
+              onDragStart={(id) => setDragId(id)}
+              onDropOn={(toId) => {
+                if (dragId && dragId !== toId) onReorder(dragId, toId);
+                setDragId(null);
+              }}
             />
           ))}
-          {filtered.length === 0 && <li className="empty-files">No files found</li>}
+          {list.length === 0 && (
+            <li className="empty-files">{files.length ? 'No matching files' : 'No files yet'}</li>
+          )}
         </ul>
+
+        <div className="sidebar-foot">
+          <button className="btn" onClick={() => inputRef.current?.click()}>
+            <FiUpload size={15} /> Open file
+          </button>
+          <button className="btn" onClick={onImportUrl}>
+            <FiLink size={15} /> From URL
+          </button>
+          <input type="file" ref={inputRef} hidden accept={ACCEPTED_EXTENSIONS} onChange={handleLocalFile} />
+        </div>
       </aside>
-      {open && <div className="overlay" onClick={onClose} />}
+      {open && <div className="scrim" onClick={onClose} />}
     </>
   );
 }

@@ -1,36 +1,36 @@
 import React from 'react';
-import {
-  FiCode, FiMenu, FiSun, FiMoon, FiPlay, FiSave, FiCheck,
-  FiMoreVertical, FiMinus, FiPlusCircle,
-} from 'react-icons/fi';
+import { FiMenu, FiSun, FiMoon, FiPlay, FiSave, FiCheck, FiMoreHorizontal, FiSettings, FiCode } from 'react-icons/fi';
 
 export default function TopBar({
-  isLight, theme, onToggleTheme, sidebarOpen, onToggleSidebar,
-  onPreview, onSave, justSaved, onSettings, fontSize, setFontSize,
-  FONT_MIN, FONT_MAX,
+  isLight, onToggleSidebar, onToggleTheme, onRun, onSave, justSaved, onActions, onSettings,
 }) {
   return (
     <header className="top-bar">
-      <div className="logo">
-        <button className="icon-btn" onClick={onToggleSidebar} aria-label="Menu">
-          <FiMenu size={22} />
+      <div className="top-left">
+        <button className="icon-btn" onClick={onToggleSidebar} aria-label="Toggle explorer" title="Explorer (Ctrl+B)">
+          <FiMenu size={20} />
         </button>
-        <div className="logo-brand">
-          <FiCode size={20} className="logo-icon" />
-          <span>CodeX</span>
+        <div className="brand">
+          <span className="brand-mark"><FiCode size={15} /></span>
+          <span className="brand-name">CodeX</span>
         </div>
       </div>
-      <div className="actions">
-        <button className="icon-btn" onClick={() => setFontSize(s => Math.max(FONT_MIN, s - 1))} title="Decrease Font"><FiMinus size={18} /></button>
-        <button className="icon-btn" onClick={() => setFontSize(s => Math.min(FONT_MAX, s + 1))} title="Increase Font"><FiPlusCircle size={18} /></button>
-        <button className="icon-btn" onClick={onToggleTheme} title="Toggle Theme">
-          {isLight ? <FiMoon size={20} /> : <FiSun size={20} />}
+      <div className="top-right">
+        <button className="icon-btn" onClick={onToggleTheme} title={isLight ? 'Switch to Midnight' : 'Switch to Daylight'} aria-label="Toggle theme">
+          {isLight ? <FiMoon size={18} /> : <FiSun size={18} />}
         </button>
-        <button className="icon-btn" onClick={onPreview} title="Preview"><FiPlay size={20} /></button>
-        <button className={`icon-btn ${justSaved ? 'saved' : ''}`} onClick={onSave} title="Save">
-          {justSaved ? <FiCheck size={20} /> : <FiSave size={20} />}
+        <button className="icon-btn accent" onClick={onRun} title="Run preview (Ctrl+Enter)" aria-label="Run preview">
+          <FiPlay size={18} />
         </button>
-        <button className="icon-btn" onClick={onSettings} title="Menu"><FiMoreVertical size={22} /></button>
+        <button className={`icon-btn ${justSaved ? 'success' : ''}`} onClick={onSave} title="Save (Ctrl+S)" aria-label="Save">
+          {justSaved ? <FiCheck size={18} /> : <FiSave size={18} />}
+        </button>
+        <button className="icon-btn" onClick={onActions} title="Actions (Ctrl+Shift+P)" aria-label="Actions">
+          <FiMoreHorizontal size={20} />
+        </button>
+        <button className="icon-btn" onClick={onSettings} title="Settings (Ctrl+,)" aria-label="Settings">
+          <FiSettings size={18} />
+        </button>
       </div>
     </header>
   );

@@ -1,5 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { buildPreviewHtml } from '../utils/previewBuilder';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 
 export const usePreview = () => {
   const [showPreview, setShowPreview] = useState(false);
@@ -13,28 +12,25 @@ export const usePreview = () => {
       const d = e.data;
       if (!d || d.type !== 'CONSOLE_LOG') return;
       setLogs(prev => [...prev.slice(-199), {
-        level: d.level || 'log', message: d.message, time: new Date().toLocaleTimeString(),
+        level: d.level || 'log',
+        message: String(d.message ?? ''),
+        time: new Date().toLocaleTimeString(),
       }]);
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
   }, []);
 
-  const toggle = useCallback(() => {
-    setShowPreview(p => {
-      if (!p) setLogs([]);
-      return !p;
-    });
-  }, []);
-
   const clearLogs = useCallback(() => setLogs([]), []);
-
-  const filteredLogs = logs.filter(l => filter === 'all' || l.level === filter);
+  const filteredLogs = useMemo(
+    () => logs.filter(l => filter === 'all' || l.level === filter),
+    [logs, filter]
+  );
 
   return {
-    showPreview, setShowPreview, toggle,
-    logs, filteredLogs, clearLogs, showConsole, setShowConsole,
+    showPreview, setShowPreview,
+    logs, filteredLogs, clearLogs,
+    showConsole, setShowConsole,
     filter, setFilter, device, setDevice,
-    buildHtml: (files) => buildPreviewHtml(files),
   };
 };

@@ -1,54 +1,72 @@
-const CONSOLE_INTERCEPTOR = `<script>
-(function(){
-  var orig = {};
-  ['log','warn','error','info','debug'].forEach(function(level){
-    orig[level] = console[level];
-    console[level] = function(){
+// Console bridge: forwards console output and errors from the preview
+// iframe to the app. The closing tags are written literally, so the
+// script actually terminates.
+const CONSOLE_BRIDGE = `<script>
+(function () {
+  var levels = ['log', 'info', 'warn', 'error', 'debug'];
+  var safe = function (a) {
+    try { return typeof a === 'object' && a !== null ? JSON.stringify(a) : String(a); }
+    catch (e) { return String(a); }
+  };
+  var post = function (level, message) {
+    try { parent.postMessage({ type: 'CONSOLE_LOG', level: level, message: message }, '*'); } catch (e) {}
+  };
+  levels.forEach(function (level) {
+    var original = console[level];
+    console[level] = function () {
       var args = Array.prototype.slice.call(arguments);
-      var msg = args.map(function(a){
-        try {
-          if (typeof a === 'object' && a !== null) return JSON.stringify(a);
-          return String(a);
-        } catch(e) { return String(a); }
-      }).join(' ');
-      try {
-        parent.postMessage({ type: 'CONSOLE_LOG', level: level, message: msg }, '*');
-      } catch(e) {}
-      orig[level].apply(console, args);
+      post(level, args.map(safe).join(' '));
+      if (original) original.apply(console, args);
     };
   });
-  window.onerror = function(msg, src, line, col){
-    try {
-      parent.postMessage({ type: 'CONSOLE_LOG', level: 'error', message: msg + ' (line ' + line + ')' }, '*');
-    } catch(e){}
-    return false;
-  };
-  window.addEventListener('unhandledrejection', function(e){
-    try {
-      parent.postMessage({ type: 'CONSOLE_LOG', level: 'error', message: 'Unhandled: ' + (e.reason && e.reason.message ? e.reason.message : String(e.reason)) }, '*');
-    } catch(err){}
+  window.addEventListener('error', function (e) {
+    post('error', (e.message || 'Error') + (e.lineno ? ' (line ' + e.lineno + ')' : ''));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e.reason;
+    post('error', 'Unhandled: ' + (r && r.message ? r.message : String(r)));
   });
 })();
-<\/script>`;
+</script>`;
+
+const SHELL = '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>' +
+  '<p style="font-family:system-ui,sans-serif;padding:20px;color:#666">' +
+  'Add an .html file to see a page preview.</p></body></html>';
+
+// Stops user code from closing our own <style> or <script> tags early.
+const escapeClose = (code, tag) =>
+  code.replace(new RegExp(`</${tag}`, 'gi'), () => `<\\/${tag}`);
 
 export const buildPreviewHtml = (files) => {
   const htmlFile = files.find(f => /\.html?$/i.test(f.name));
-  const cssFiles = files.filter(f => /\.css$/i.test(f.name));
-  const jsFiles = files.filter(f => /\.js$/i.test(f.name) && !/\.json$/i.test(f.name));
+  const styles = files
+    .filter(f => /\.css$/i.test(f.name))
+    .map(f => `<style>${escapeClose(f.content, 'style')}</style>`)
+    .join('\n');
+  const scripts = files
+    .filter(f => /\.m?js$/i.test(f.name))
+    .map(f => `<script>${escapeClose(f.content, 'script')}</script>`)
+    .join('\n');
 
-  let html = htmlFile ? htmlFile.content : '<h1 style="padding:20px;font-family:sans-serif;">No HTML file found</h1>';
-  const css = cssFiles.map(f => `<style>${f.content}</style>`).join('');
-  const js = jsFiles.map(f => `<script>${f.content}<\/script>`).join('');
+  let doc = htmlFile ? htmlFile.content : SHELL;
 
-  if (/<head[^>]*>/i.test(html)) {
-    html = html.replace(/<head[^>]*>/i, (m) => m + CONSOLE_INTERCEPTOR + css);
+  // Project files are inlined below. Drop the matching <link>/<script> tags,
+  // otherwise the iframe fetches "style.css" or "app.js" from the app's own origin.
+  const projectNames = new Set(files.map(f => f.name));
+  const isProjectRef = (url) => projectNames.has(url.split(/[?#]/)[0].replace(/^\.?\//, ''));
+  doc = doc.replace(/<link\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi,
+    (tag, href) => (isProjectRef(href) ? '' : tag));
+  doc = doc.replace(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>\s*<\/script>/gi,
+    (tag, src) => (isProjectRef(src) ? '' : tag));
+  const headOpen = /<head[^>]*>/i;
+  if (headOpen.test(doc)) {
+    doc = doc.replace(headOpen, m => m + CONSOLE_BRIDGE + styles);
   } else {
-    html = `<head>${CONSOLE_INTERCEPTOR}${css}</head>` + html;
+    doc = `<head>${CONSOLE_BRIDGE}${styles}</head>` + doc;
   }
-  if (/<\/body>/i.test(html)) {
-    html = html.replace(/<\/body>/i, `${js}</body>`);
-  } else {
-    html = html + js;
-  }
-  return html;
+  const bodyClose = /<\/body>/i;
+  doc = bodyClose.test(doc)
+    ? doc.replace(bodyClose, () => `${scripts}</body>`)
+    : doc + scripts;
+  return doc;
 };
