@@ -30,7 +30,7 @@ import { usePreview } from './hooks/usePreview';
 import { useToast } from './hooks/useToast';
 import { useEditorActions } from './hooks/useEditorActions';
 
-import { isLightTheme } from './utils/themes';
+import { isLightTheme, THEMES } from './utils/themes';
 import { getLanguage } from './utils/languages';
 import { buildPreviewHtml } from './utils/previewBuilder';
 import { formatCode } from './utils/format';
@@ -106,12 +106,21 @@ export default function App() {
   const [recentCommands, setRecentCommands] = useState([]);
 
   const editorRef = useRef(null);
+  const [monacoInstance, setMonacoInstance] = useState(null);
   const selectionModeRef = useRef(false);
   const selectionAnchorRef = useRef(null);
   const pendingSaveRef = useRef(false);
   const editor = useEditorActions(editorRef);
 
   const isLight = isLightTheme(settings.theme);
+
+  // Make sure the editor always shows the palette for the selected theme.
+  useEffect(() => {
+    if (!monacoInstance) return;
+    const name = THEMES.find(t => t.id === settings.theme)?.monaco || 'codex-dark';
+    monacoInstance.editor.setTheme(name);
+  }, [monacoInstance, settings.theme]);
+
   const existingNames = useMemo(() => files.map(f => f.name.toLowerCase()), [files]);
   const closeSheet = useCallback(() => setSheet(null), []);
   const toggleTheme = useCallback(
@@ -343,6 +352,7 @@ export default function App() {
   const handleMount = useCallback((ed, monaco) => {
     editorRef.current = ed;
     window.monaco = monaco;
+    setMonacoInstance(monaco);
 
     ed.onDidChangeCursorPosition(e => setCursor({ line: e.position.lineNumber, col: e.position.column }));
     ed.onDidChangeCursorSelection(e => {

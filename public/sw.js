@@ -1,4 +1,4 @@
-const CACHE_NAME = 'codex-v2.0.0';
+const CACHE_NAME = 'codex-v2.0.1';
 const CORE_ASSETS = [
   '/', '/index.html', '/manifest.json', '/logo.svg', '/privacy.html',
   '/icon-192x192.png', '/icon-512x512.png', '/apple-touch-icon.png',
