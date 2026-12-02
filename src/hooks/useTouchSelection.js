@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
 import { haptic } from '../utils/haptics';
 
-const HOLD_MS = 380;      // how long a finger must rest to start selecting
+const HOLD_MS = 380;       // how long a finger must rest to start selecting
 const MOVE_TOLERANCE = 10; // px a finger may move before the hold is cancelled
 
+// Compare two {lineNumber, column} positions: negative if a is before b.
+const cmp = (a, b) => (a.lineNumber - b.lineNumber) || (a.column - b.column);
+
 // Touch selection like a phone text field:
-// long-press to start, drag to extend, lift to finish.
-// Quick drags still scroll the editor as usual.
+// long-press selects the word under the finger, dragging extends the selection,
+// lifting the finger finishes it. Quick drags still scroll the editor.
 export const useTouchSelection = (editorRef, containerRef) => {
   useEffect(() => {
     const el = containerRef.current;
@@ -15,11 +18,17 @@ export const useTouchSelection = (editorRef, containerRef) => {
     let timer = null;
     let startX = 0;
     let startY = 0;
-    let anchor = null;
     let selecting = false;
+    let wordStart = null; // selection start: start of the word that was held
+    let wordEnd = null;   // selection end: end of that word
 
     const clearTimer = () => { clearTimeout(timer); timer = null; };
     const positionAt = (ed, x, y) => ed.getTargetAtClientPoint(x, y)?.position ?? null;
+
+    const select = (ed, from, to) => {
+      const R = window.monaco.Range;
+      ed.setSelection(new R(from.lineNumber, from.column, to.lineNumber, to.column));
+    };
 
     const onDown = (e) => {
       if (e.pointerType !== 'touch') return;
@@ -28,12 +37,22 @@ export const useTouchSelection = (editorRef, containerRef) => {
       clearTimer();
       timer = setTimeout(() => {
         const ed = editorRef.current;
-        if (!ed) return;
+        const model = ed?.getModel();
+        if (!ed || !model || !window.monaco) return;
         const pos = positionAt(ed, startX, startY);
         if (!pos) return;
+
+        // Select the whole word under the finger, or just the position on a space.
+        const word = model.getWordAtPosition(pos);
+        wordStart = word
+          ? { lineNumber: pos.lineNumber, column: word.startColumn }
+          : pos;
+        wordEnd = word
+          ? { lineNumber: pos.lineNumber, column: word.endColumn }
+          : pos;
+
         selecting = true;
-        anchor = pos;
-        ed.setPosition(pos);
+        select(ed, wordStart, wordEnd);
         el.classList.add('selecting'); // stops the page from scrolling while dragging
         haptic(12);
       }, HOLD_MS);
@@ -47,14 +66,13 @@ export const useTouchSelection = (editorRef, containerRef) => {
       }
       const ed = editorRef.current;
       const pos = ed && positionAt(ed, e.clientX, e.clientY);
-      if (!pos || !anchor || !window.monaco) return;
-      const R = window.monaco.Range;
-      const before = pos.lineNumber < anchor.lineNumber ||
-        (pos.lineNumber === anchor.lineNumber && pos.column < anchor.column);
-      const range = before
-        ? new R(pos.lineNumber, pos.column, anchor.lineNumber, anchor.column)
-        : new R(anchor.lineNumber, anchor.column, pos.lineNumber, pos.column);
-      ed.setSelection(range);
+      if (!pos) return;
+      // Dragging before the held word extends backwards, after it extends forwards.
+      if (cmp(pos, wordStart) < 0) {
+        select(ed, pos, wordEnd);
+      } else {
+        select(ed, wordStart, cmp(pos, wordEnd) > 0 ? pos : wordEnd);
+      }
     };
 
     const onUp = (e) => {
@@ -62,7 +80,6 @@ export const useTouchSelection = (editorRef, containerRef) => {
       clearTimer();
       if (selecting) {
         selecting = false;
-        anchor = null;
         el.classList.remove('selecting');
       }
     };
@@ -72,17 +89,18 @@ export const useTouchSelection = (editorRef, containerRef) => {
       if (window.matchMedia('(pointer: coarse)').matches) e.preventDefault();
     };
 
-    el.addEventListener('pointerdown', onDown);
-    el.addEventListener('pointermove', onMove);
-    el.addEventListener('pointerup', onUp);
-    el.addEventListener('pointercancel', onUp);
+    // Capture phase: this runs before the editor's own handlers see the touch.
+    el.addEventListener('pointerdown', onDown, true);
+    el.addEventListener('pointermove', onMove, true);
+    el.addEventListener('pointerup', onUp, true);
+    el.addEventListener('pointercancel', onUp, true);
     el.addEventListener('contextmenu', onContext, true);
     return () => {
       clearTimer();
-      el.removeEventListener('pointerdown', onDown);
-      el.removeEventListener('pointermove', onMove);
-      el.removeEventListener('pointerup', onUp);
-      el.removeEventListener('pointercancel', onUp);
+      el.removeEventListener('pointerdown', onDown, true);
+      el.removeEventListener('pointermove', onMove, true);
+      el.removeEventListener('pointerup', onUp, true);
+      el.removeEventListener('pointercancel', onUp, true);
       el.removeEventListener('contextmenu', onContext, true);
     };
   }, [editorRef, containerRef]);
