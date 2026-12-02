@@ -252,12 +252,14 @@ export default function App() {
     }
   }, [files, showAlert, showToast]);
 
-  // Saves the current file to the phone. Where the system save dialog is
-  // available, it is used so the user picks the folder and name (no "(1)" copies).
-  // Otherwise the file is downloaded to the Downloads folder.
+  // Saves the current file to the phone, in this order:
+  // 1. system save dialog (folder + name) where the browser supports it;
+  // 2. Android share sheet, where "Files" or Drive can overwrite an existing file;
+  // 3. plain download to Downloads (a new name is used if it exists).
   const downloadFile = useCallback(async () => {
     if (!activeFile) return;
     const blob = new Blob([activeFile.content], { type: 'text/plain;charset=utf-8' });
+
     if (typeof window.showSaveFilePicker === 'function' && window.isSecureContext) {
       try {
         const handle = await window.showSaveFilePicker({ suggestedName: activeFile.name });
@@ -267,9 +269,20 @@ export default function App() {
         showToast(`${activeFile.name} saved`);
         return;
       } catch (err) {
-        if (err.name === 'AbortError') return; // user cancelled the dialog
+        if (err.name === 'AbortError') return;
       }
     }
+
+    const file = new File([blob], activeFile.name, { type: 'text/plain' });
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: activeFile.name });
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return; // user closed the share sheet
+      }
+    }
+
     downloadBlob(blob, activeFile.name);
     showToast(`${activeFile.name} saved to Downloads`);
   }, [activeFile, showToast]);
@@ -406,6 +419,8 @@ export default function App() {
     });
 
     ed.onContextMenu(e => {
+      // On touch screens a long-press is text selection, not a right-click.
+      if (window.matchMedia('(pointer: coarse)').matches) return;
       e.event.preventDefault();
       let x = window.innerWidth / 2;
       let y = window.innerHeight / 2;
