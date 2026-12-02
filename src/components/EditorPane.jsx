@@ -3,10 +3,10 @@ import Editor from '@monaco-editor/react';
 import { setupMonaco } from '../utils/monacoSetup';
 import { THEMES } from '../utils/themes';
 
-export default function EditorPane({ file, settings, onChange, onMount }) {
+export default function EditorPane({ file, settings, onChange, onMount, wrapperRef }) {
   const monacoTheme = THEMES.find(t => t.id === settings.theme)?.monaco || 'codex-dark';
   return (
-    <div className="editor-wrapper">
+    <div className="editor-wrapper" ref={wrapperRef}>
       <Editor
         path={file.id}
         height="100%"
@@ -39,7 +39,7 @@ export default function EditorPane({ file, settings, onChange, onMount }) {
           renderLineHighlight: 'all',
           renderWhitespace: 'selection',
           scrollBeyondLastLine: false,
-          padding: { top: 14, bottom: 96 },
+          padding: { top: 14, bottom: 150 },
           contextmenu: false,
           selectOnLineNumbers: true,
           selectionHighlight: true,

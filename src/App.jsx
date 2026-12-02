@@ -13,6 +13,7 @@ import TabBar from './components/TabBar';
 import EditorPane from './components/EditorPane';
 import MobileToolbar from './components/MobileToolbar';
 import SnippetBar from './components/SnippetBar';
+import SelectionBar from './components/SelectionBar';
 import LivePreview from './components/LivePreview';
 import StatusBar from './components/StatusBar';
 import CommandPalette from './components/CommandPalette';
@@ -36,6 +37,8 @@ import { buildPreviewHtml } from './utils/previewBuilder';
 import { formatCode } from './utils/format';
 import { downloadBlob } from './utils/download';
 import { parseSnippet } from './utils/snippets';
+import { copyText } from './utils/clipboard';
+import { useTouchSelection } from './hooks/useTouchSelection';
 
 import './App.css';
 
@@ -102,16 +105,15 @@ export default function App() {
   const [zen, setZen] = useState(false);
   const [cursor, setCursor] = useState({ line: 1, col: 1 });
   const [selectionCount, setSelectionCount] = useState(0);
-  const [selectionMode, setSelectionMode] = useState(false);
   const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0 });
   const [recentCommands, setRecentCommands] = useState([]);
 
   const editorRef = useRef(null);
   const [monacoInstance, setMonacoInstance] = useState(null);
-  const selectionModeRef = useRef(false);
-  const selectionAnchorRef = useRef(null);
+  const editorWrapRef = useRef(null);
   const pendingSaveRef = useRef(false);
   const editor = useEditorActions(editorRef);
+  useTouchSelection(editorRef, editorWrapRef);
 
   const isLight = isLightTheme(settings.theme);
 
@@ -250,23 +252,26 @@ export default function App() {
     }
   }, [files, showAlert, showToast]);
 
+  // Saves the current file to the phone. Where the system save dialog is
+  // available, it is used so the user picks the folder and name (no "(1)" copies).
+  // Otherwise the file is downloaded to the Downloads folder.
   const downloadFile = useCallback(async () => {
     if (!activeFile) return;
     const blob = new Blob([activeFile.content], { type: 'text/plain;charset=utf-8' });
-    if ('showSaveFilePicker' in window && window.isSecureContext) {
+    if (typeof window.showSaveFilePicker === 'function' && window.isSecureContext) {
       try {
         const handle = await window.showSaveFilePicker({ suggestedName: activeFile.name });
         const writable = await handle.createWritable();
         await writable.write(blob);
         await writable.close();
-        showToast('Saved to device');
+        showToast(`${activeFile.name} saved`);
         return;
       } catch (err) {
-        if (err.name === 'AbortError') return;
+        if (err.name === 'AbortError') return; // user cancelled the dialog
       }
     }
     downloadBlob(blob, activeFile.name);
-    showToast('Downloaded');
+    showToast(`${activeFile.name} saved to Downloads`);
   }, [activeFile, showToast]);
 
   const handleShare = useCallback(() => {
@@ -298,6 +303,12 @@ export default function App() {
     }
   }, [activeFile, settings.tabSize, updateContent, showAlert, showToast]);
 
+  // Save = keep the file in the app AND write it to the phone.
+  const saveNow = useCallback(async () => {
+    commit();
+    await downloadFile();
+  }, [commit, downloadFile]);
+
   const handleSave = useCallback(async () => {
     if (settings.formatOnSave && activeFile) {
       try {
@@ -311,39 +322,33 @@ export default function App() {
         /* unsupported language or syntax error: save as written */
       }
     }
-    commit();
-    showToast('Saved');
-  }, [settings.formatOnSave, settings.tabSize, activeFile, updateContent, commit, showToast]);
+    await saveNow();
+  }, [settings.formatOnSave, settings.tabSize, activeFile, updateContent, saveNow]);
 
   useEffect(() => {
     if (pendingSaveRef.current) {
       pendingSaveRef.current = false;
-      commit();
-      showToast('Formatted and saved');
+      saveNow();
     }
-  }, [files, commit, showToast]);
-
-  const handleCut = useCallback(async () => {
-    const text = editor.getSelectedText();
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      editor.deleteSelection();
-      showToast('Cut');
-    } catch {
-      showAlert('danger', 'Cut failed', 'Clipboard access was denied.');
-    }
-    setContextMenu(c => ({ ...c, visible: false }));
-  }, [editor, showToast, showAlert]);
+  }, [files, saveNow]);
 
   const handleCopy = useCallback(async () => {
     const text = editor.getSelectedText();
     if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast('Copied');
-    } catch {
-      showAlert('danger', 'Copy failed', 'Clipboard access was denied.');
+    const ok = await copyText(text);
+    showToast(ok ? 'Copied' : 'Copy failed');
+    setContextMenu(c => ({ ...c, visible: false }));
+  }, [editor, showToast]);
+
+  const handleCut = useCallback(async () => {
+    const text = editor.getSelectedText();
+    if (!text) return;
+    const ok = await copyText(text);
+    if (ok) {
+      editor.deleteSelection();
+      showToast('Cut');
+    } else {
+      showAlert('danger', 'Cut failed', 'Clipboard access was denied.');
     }
     setContextMenu(c => ({ ...c, visible: false }));
   }, [editor, showToast, showAlert]);
@@ -354,7 +359,7 @@ export default function App() {
       editor.replaceSelection(text);
       showToast('Pasted');
     } catch {
-      showAlert('danger', 'Paste failed', 'Allow clipboard access and try again.');
+      showAlert('info', 'Paste', 'Long-press in the text box and choose Paste, or allow clipboard access.');
     }
     setContextMenu(c => ({ ...c, visible: false }));
   }, [editor, showToast, showAlert]);
@@ -387,14 +392,6 @@ export default function App() {
     else handleRun();
   }, [showPreview, setShowPreview, handleRun]);
 
-  const toggleSelectMode = useCallback(() => {
-    const next = !selectionModeRef.current;
-    selectionModeRef.current = next;
-    selectionAnchorRef.current = null;
-    setSelectionMode(next);
-    editor.focus();
-  }, [editor]);
-
   const handleMount = useCallback((ed, monaco) => {
     editorRef.current = ed;
     window.monaco = monaco;
@@ -406,20 +403,6 @@ export default function App() {
       if (!model) return;
       const sel = e.selection;
       setSelectionCount(sel && !sel.isEmpty() ? model.getValueInRange(sel).length : 0);
-    });
-
-    ed.onMouseDown(e => {
-      if (!selectionModeRef.current) return;
-      const pos = e.target.position;
-      if (!pos) return;
-      if (!selectionAnchorRef.current) {
-        selectionAnchorRef.current = pos;
-        ed.setPosition(pos);
-        return;
-      }
-      const a = selectionAnchorRef.current;
-      selectionAnchorRef.current = null;
-      ed.setSelection(editor.safeRange(a.lineNumber, a.column, pos.lineNumber, pos.column));
     });
 
     ed.onContextMenu(e => {
@@ -478,7 +461,7 @@ export default function App() {
     { id: 'new', label: 'New file', icon: <FiFilePlus />, action: handleNewFile },
     { id: 'format', label: 'Format document', icon: <FiAlignLeft />, action: handleFormat },
     { id: 'save', label: 'Save', icon: <FiSave />, action: handleSave },
-    { id: 'download', label: 'Download current file', icon: <FiDownload />, action: downloadFile },
+    { id: 'download', label: 'Save current file to phone', icon: <FiDownload />, action: downloadFile },
     { id: 'zip', label: 'Export project as ZIP', icon: <FiArchive />, action: exportZip },
     { id: 'share', label: 'Copy share link', icon: <FiShare2 />, action: handleShare },
     { id: 'find', label: 'Find and replace', icon: <FiSearch />, action: handleFind },
@@ -546,6 +529,7 @@ export default function App() {
                 settings={settings}
                 onChange={updateContent}
                 onMount={handleMount}
+                wrapperRef={editorWrapRef}
               />
               {!zen && (
                 <>
@@ -556,16 +540,16 @@ export default function App() {
                       onTab={editor.tab}
                       onEnter={editor.enter}
                       onDelete={editor.backspace}
-                      selectionMode={selectionMode}
-                      onToggleSelectMode={toggleSelectMode}
-                      onSelectLine={editor.selectLine}
-                      onSelectAll={editor.selectAll}
-                      onCopy={handleCopy}
-                      onCut={handleCut}
-                      onPaste={handlePaste}
-                      onClear={editor.clearSelection}
-                      hasSelection={selectionCount > 0}
                     />
+                    {selectionCount > 0 && (
+                      <SelectionBar
+                        onCopy={handleCopy}
+                        onCut={handleCut}
+                        onPaste={handlePaste}
+                        onSelectAll={editor.selectAll}
+                        onClear={editor.clearSelection}
+                      />
+                    )}
                   </div>
                   {settings.showSnippets && (
                     <SnippetBar language={activeFile.language} onInsert={insertSnippet} />

@@ -761,3 +761,26 @@ kbd {
   .sheet { max-height: 92dvh; }
   .sheet-head h2 { font-size: 1.1rem; }
 }
+
+/* ---------- Touch text selection ---------- */
+.editor-column { position: relative; }
+.editor-wrapper.selecting, .editor-wrapper.selecting * { touch-action: none !important; }
+.sel-bar {
+  position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%);
+  z-index: 60; display: flex; align-items: center; gap: 2px;
+  padding: 4px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  animation: pop 0.18s var(--ease);
+  max-width: calc(100% - 16px); overflow-x: auto; scrollbar-width: none;
+}
+.sel-bar::-webkit-scrollbar { display: none; }
+.sel-bar button {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 11px; border: none; border-radius: 10px;
+  background: transparent; color: var(--text); font-size: 0.84rem; font-weight: 600; cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+.sel-bar button:active { transform: scale(0.94); background: var(--surface-3); }
+.sel-bar button:last-child { color: var(--text-3); padding: 0 8px; }
+.sel-bar svg { color: var(--accent); }
