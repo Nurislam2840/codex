@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Sheet from './Sheet';
-import { SYNTAX_TOKENS, EDITOR_COLORS, baseColor, tokenColor, isHex6 } from '../utils/themes';
+import { SYNTAX_TOKENS, EDITOR_COLORS, baseColor, tokenColor, isHex6, tokensFor, normalizeHex } from '../utils/themes';
 import { SUPPORTED_LANGUAGES } from '../utils/codemirror';
 import { getLangMeta } from '../utils/languages';
 import { copyText } from '../utils/clipboard';
@@ -16,6 +16,7 @@ const SAMPLE = [
 
 const isValidSyntax = (obj) => {
   if (!obj || typeof obj !== 'object') return false;
+  if (!Object.keys(obj).every(k => k === 'dark' || k === 'light')) return false;
   for (const mode of ['dark', 'light']) {
     const m = obj[mode];
     if (m === undefined) continue;
@@ -28,8 +29,54 @@ const isValidSyntax = (obj) => {
       } else if (!isHex6(v)) return false;
     }
   }
-  return Object.keys(obj).every(k => k === 'dark' || k === 'light');
+  return true;
 };
+
+// One colour row: colour picker, hex text box (type #000000 or #000), reset.
+function ColorRow({ label, value, custom, onChange, onReset }) {
+  const [draft, setDraft] = useState(`#${value}`);
+  const [error, setError] = useState('');
+
+  useEffect(() => { setDraft(`#${value}`); setError(''); }, [value]);
+
+  const commit = (raw) => {
+    const hex = normalizeHex(raw);
+    if (!hex) { setError('Type a colour like #000000 or #000'); return; }
+    setError('');
+    onChange(hex);
+  };
+
+  return (
+    <div className="color-row">
+      <span className="color-label">{label}</span>
+      <div className="color-controls">
+        <input
+          type="color"
+          className="color-input"
+          value={`#${value.toLowerCase()}`}
+          onChange={(e) => commit(e.target.value)}
+          aria-label={label}
+        />
+        <input
+          type="text"
+          className="hex-input"
+          value={draft}
+          maxLength={7}
+          spellCheck={false}
+          autoCapitalize="characters"
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => commit(draft)}
+          onKeyDown={(e) => { if (e.key === 'Enter') commit(draft); }}
+          aria-label={`${label} hex code`}
+        />
+        {custom && (
+          <button className="mini-btn" onClick={onReset} aria-label={`Reset ${label}`}>Reset</button>
+        )}
+      </div>
+      {error && <span className="hex-error" role="alert">{error}</span>}
+    </div>
+  );
+}
 
 export default function SyntaxSheet({ settings, onChange, onClose }) {
   const [mode, setMode] = useState(settings.theme === 'light' ? 'light' : 'dark');
@@ -76,7 +123,6 @@ export default function SyntaxSheet({ settings, onChange, onClose }) {
 
   const resetScope = () => {
     if (scope === 'all') {
-      // Keep language colours, clear only the all-languages ones.
       saveMode({ languages: modeCustom.languages || {} });
     } else {
       const languages = { ...(modeCustom.languages || {}) };
@@ -96,7 +142,7 @@ export default function SyntaxSheet({ settings, onChange, onClose }) {
     try {
       const parsed = JSON.parse(json);
       if (!isValidSyntax(parsed)) {
-        setMessage('Colours must be 6-digit hex codes like 7EE787.');
+        setMessage('Colours must be hex codes like #7EE787.');
         return;
       }
       onChange('syntax', parsed);
@@ -112,14 +158,10 @@ export default function SyntaxSheet({ settings, onChange, onClose }) {
     setMessage(ok ? 'Copied' : 'Copy failed. Select the text and copy it manually.');
   };
 
-  const sampleColor = (key) => `#${colorOf(key)}`;
+  const rows = tokensFor(scope);
 
   return (
-    <Sheet
-      title="Syntax colours"
-      subtitle="Changes apply straight away"
-      onClose={onClose}
-    >
+    <Sheet title="Syntax colours" subtitle="Changes apply straight away" onClose={onClose}>
       <section className="settings-group">
         <div className="syntax-controls">
           <div className="segmented">
@@ -138,8 +180,8 @@ export default function SyntaxSheet({ settings, onChange, onClose }) {
         </div>
         <p className="hint">
           {scope === 'all'
-            ? 'These colours apply to every language, unless a language has its own colour.'
-            : `These colours apply only to ${getLangMeta(scope).label}. Other languages are not changed.`}
+            ? 'Shows every colour. These apply to all languages, unless a language has its own colour.'
+            : `Shows only the ${getLangMeta(scope).label} colours. Other languages are not changed.`}
         </p>
       </section>
 
@@ -150,30 +192,22 @@ export default function SyntaxSheet({ settings, onChange, onClose }) {
           color: `#${baseColor(mode, 'text', syntax)}`,
         }}>
           {SAMPLE.map(([key, text], i) => (
-            <span key={i} style={{ color: sampleColor(key), fontStyle: key === 'comment' ? 'italic' : 'normal' }}>{text}</span>
+            <span key={i} style={{ color: `#${colorOf(key)}`, fontStyle: key === 'comment' ? 'italic' : 'normal' }}>{text}</span>
           ))}
         </pre>
       </section>
 
       <section className="settings-group">
-        <h3>Code colours</h3>
-        {SYNTAX_TOKENS.map(t => (
-          <div key={t.key} className="color-row">
-            <span className="color-label">{t.label}</span>
-            <div className="color-controls">
-              <input
-                type="color"
-                className="color-input"
-                value={sampleColor(t.key)}
-                onChange={(e) => setColor(t.key, e.target.value.slice(1).toUpperCase())}
-                aria-label={t.label}
-              />
-              <span className="color-hex">#{colorOf(t.key)}</span>
-              {isCustom(t.key) && (
-                <button className="mini-btn" onClick={() => resetKey(t.key)} aria-label={`Reset ${t.label}`}>Reset</button>
-              )}
-            </div>
-          </div>
+        <h3>{scope === 'all' ? 'Code colours' : `${getLangMeta(scope).label} colours`}</h3>
+        {rows.map(t => (
+          <ColorRow
+            key={`${scope}-${t.key}`}
+            label={t.label}
+            value={colorOf(t.key)}
+            custom={isCustom(t.key)}
+            onChange={(hex) => setColor(t.key, hex)}
+            onReset={() => resetKey(t.key)}
+          />
         ))}
       </section>
 
@@ -181,22 +215,14 @@ export default function SyntaxSheet({ settings, onChange, onClose }) {
         <section className="settings-group">
           <h3>Editor colours</h3>
           {EDITOR_COLORS.map(t => (
-            <div key={t.key} className="color-row">
-              <span className="color-label">{t.label}</span>
-              <div className="color-controls">
-                <input
-                  type="color"
-                  className="color-input"
-                  value={`#${baseColor(mode, t.key, syntax)}`}
-                  onChange={(e) => setColor(t.key, e.target.value.slice(1).toUpperCase())}
-                  aria-label={t.label}
-                />
-                <span className="color-hex">#{baseColor(mode, t.key, syntax)}</span>
-                {modeCustom[t.key] !== undefined && (
-                  <button className="mini-btn" onClick={() => resetKey(t.key)} aria-label={`Reset ${t.label}`}>Reset</button>
-                )}
-              </div>
-            </div>
+            <ColorRow
+              key={`editor-${t.key}`}
+              label={t.label}
+              value={baseColor(mode, t.key, syntax)}
+              custom={modeCustom[t.key] !== undefined}
+              onChange={(hex) => setColor(t.key, hex)}
+              onReset={() => resetKey(t.key)}
+            />
           ))}
         </section>
       )}

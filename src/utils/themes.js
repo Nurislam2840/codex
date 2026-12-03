@@ -116,3 +116,32 @@ export const tokenColor = (mode, lang, key, syntax) => {
 export const LANGUAGE_KEYS = Object.keys(PALETTES.dark.languages);
 
 export const isHex6 = (v) => typeof v === 'string' && /^[0-9a-fA-F]{6}$/.test(v);
+
+// Which colours make sense for each language. Selecting a language shows only these.
+const CODE_TOKENS = ['keyword', 'string', 'number', 'comment', 'function', 'type', 'variable', 'operator', 'atom', 'meta', 'regexp'];
+const CSS_TOKENS = ['className', 'propertyName', 'tag', 'keyword', 'number', 'string', 'comment', 'operator', 'atom'];
+const LANGUAGE_TOKENS = {
+  javascript: CODE_TOKENS, typescript: CODE_TOKENS, python: CODE_TOKENS, java: CODE_TOKENS,
+  kotlin: CODE_TOKENS, csharp: CODE_TOKENS, c: CODE_TOKENS, cpp: CODE_TOKENS, go: CODE_TOKENS,
+  rust: CODE_TOKENS, php: CODE_TOKENS,
+  sql: ['keyword', 'string', 'number', 'comment', 'function', 'operator', 'atom', 'variable'],
+  html: ['tag', 'attributeName', 'attributeValue', 'string', 'comment', 'meta'],
+  css: CSS_TOKENS, scss: CSS_TOKENS, less: CSS_TOKENS,
+  json: ['propertyName', 'string', 'number', 'atom'],
+  markdown: ['tag', 'keyword', 'string'],
+};
+
+// Colour rows for the chosen scope: "all" shows everything, a language shows its own tokens.
+export const tokensFor = (scope) => {
+  if (scope === 'all') return SYNTAX_TOKENS;
+  const keys = LANGUAGE_TOKENS[scope] || CODE_TOKENS;
+  return SYNTAX_TOKENS.filter(t => keys.includes(t.key));
+};
+
+// Accepts #RGB or #RRGGBB (the # is optional). Returns 6 uppercase hex digits or null.
+export const normalizeHex = (raw) => {
+  const s = String(raw || '').trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(s)) return s.split('').map(c => c + c).join('').toUpperCase();
+  if (/^[0-9a-fA-F]{6}$/.test(s)) return s.toUpperCase();
+  return null;
+};

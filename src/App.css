@@ -833,3 +833,12 @@ kbd {
   border: 1px solid var(--border-strong); border-radius: 10px;
   font-family: var(--font-mono); font-size: 16px; line-height: 1.5; resize: vertical;
 }
+.color-row { flex-wrap: wrap; }
+.hex-input {
+  width: 96px; height: 30px; padding: 0 8px;
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: 8px;
+  font-family: var(--font-mono); font-size: 16px; text-transform: uppercase;
+}
+.hex-input:focus { border-color: var(--accent); }
+.hex-error { width: 100%; font-size: 0.74rem; color: var(--danger); }
