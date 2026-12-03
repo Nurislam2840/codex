@@ -134,6 +134,28 @@ const MARKDOWN = [
   { label: '---', text: '---\n' },
 ];
 
+const KOTLIN = [
+  { label: 'fun', text: 'fun |() {\n\n}' },
+  { label: 'val', text: 'val | = ' },
+  { label: 'var', text: 'var | = ' },
+  { label: 'class', text: 'class | {\n\n}' },
+  { label: 'data class', text: 'data class |(val ) ' },
+  { label: 'object', text: 'object | {\n\n}' },
+  { label: 'main', text: 'fun main() {\n    |\n}' },
+  { label: 'println', text: 'println(|)' },
+  { label: 'if', text: 'if (|) {\n\n}' },
+  { label: 'when', text: 'when (|) {\n    \n}' },
+  { label: 'for', text: 'for (i in 0 until |) {\n\n}' },
+  { label: 'listOf', text: 'listOf(|)' },
+  { label: 'mutableListOf', text: 'mutableListOf(|)' },
+  { label: 'suspend', text: 'suspend fun |() {\n\n}' },
+  { label: 'return', text: 'return |' },
+  { label: 'import', text: 'import |' },
+  { label: '${ }', text: '${|}' },
+  { label: '?.', text: '?.|' },
+  { label: '->', text: ' -> ' },
+];
+
 const BY_LANGUAGE = {
   javascript: JS,
   typescript: TS,
@@ -145,6 +167,7 @@ const BY_LANGUAGE = {
   java: JAVA,
   json: JSON_SNIPPETS,
   markdown: MARKDOWN,
+  kotlin: KOTLIN,
 };
 
 // Returns the snippets for the current file: syntax specific ones first, then common symbols.

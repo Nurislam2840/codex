@@ -94,6 +94,11 @@ export const TEMPLATES = [
     content: 'public class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello, CodeX!");\n    }\n}\n',
   },
   {
+    id: 'kt', label: 'Kotlin', name: 'Main.kt', language: 'kotlin',
+    hint: 'Kotlin program with main function',
+    content: 'fun main() {\n    println("Hello, CodeX!")\n}\n',
+  },
+  {
     id: 'json', label: 'JSON', name: 'data.json', language: 'json',
     hint: 'Structured data', content: '{\n    \n}\n',
   },

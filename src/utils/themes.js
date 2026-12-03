@@ -17,7 +17,7 @@ export const normalizeTheme = (id) => (id === 'light' || id === 'vs-light' ? 'li
 const MONACO_POSTFIX = {
   javascript: 'js', typescript: 'ts', html: 'html', css: 'css', python: 'python',
   java: 'java', csharp: 'cs', go: 'go', rust: 'rust', php: 'php', json: 'json',
-  markdown: 'md', sql: 'sql',
+  markdown: 'md', sql: 'sql', kotlin: 'kotlin',
 };
 
 const PALETTES = {
@@ -65,6 +65,7 @@ const PALETTES = {
       json: { 'string.key': '79C0FF', string: 'A5D6FF', keyword: 'FF7B72' },
       markdown: { tag: 'FF7B72', keyword: 'FF7B72', string: 'A5D6FF' },
       sql: { keyword: 'FF7B72', function: 'D2A8FF', string: 'A5D6FF' },
+      kotlin: { keyword: 'C792EA', type: '4EC9B0', function: 'DCDCAA', annotation: 'FFA657' },
     },
   },
   light: {
@@ -111,6 +112,7 @@ const PALETTES = {
       json: { 'string.key': '0550AE', string: '0A3069', keyword: 'CF222E' },
       markdown: { tag: 'CF222E', keyword: 'CF222E', string: '0A3069' },
       sql: { keyword: 'CF222E', function: '8250DF', string: '0A3069' },
+      kotlin: { keyword: '7B3FBF', type: '0A7E8C', function: '795E26', annotation: 'B35900' },
     },
   },
 };
