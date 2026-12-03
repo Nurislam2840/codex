@@ -27,7 +27,7 @@ import { c, cpp, csharp, kotlin } from '@codemirror/legacy-modes/mode/clike';
 import { go } from '@codemirror/legacy-modes/mode/go';
 import { rust } from '@codemirror/legacy-modes/mode/rust';
 
-import { PALETTES } from './themes';
+import { baseColor, tokenColor } from './themes';
 
 // Every part that can change at runtime gets its own compartment, so settings
 // and language changes do not rebuild the editor.
@@ -61,13 +61,13 @@ const LANGUAGE = {
   cpp: () => StreamLanguage.define(cpp),
   go: () => StreamLanguage.define(go),
   rust: () => StreamLanguage.define(rust),
-  sql: () => sql(),
   php: () => php(),
+  sql: () => sql(),
 };
 
 export const languageExtension = (lang) => (LANGUAGE[lang] ? LANGUAGE[lang]() : []);
 
-// Maps palette keys to highlight tags.
+// Maps the colour keys to highlight tags.
 const TAGS = {
   keyword: tags.keyword,
   string: tags.string,
@@ -89,48 +89,48 @@ const TAGS = {
 
 const styleCache = new Map();
 
-// One highlight style per (theme, language), so each language has its own colours.
-export const highlightStyleFor = (mode, lang) => {
-  const key = `${mode}:${lang}`;
+// One highlight style per (theme, language, user colours). Changing a colour
+// in the Syntax colours screen produces a new style straight away.
+export const highlightStyleFor = (mode, lang, syntax) => {
+  const key = `${mode}:${lang}:${JSON.stringify(syntax?.[mode] || {})}`;
   if (styleCache.has(key)) return styleCache.get(key);
-  const p = PALETTES[mode] || PALETTES.dark;
-  const overrides = p.languages[lang] || {};
   const specs = Object.keys(TAGS).map(k => ({
     tag: TAGS[k],
-    color: `#${overrides[k] || p[k]}`,
+    color: `#${tokenColor(mode, lang, k, syntax)}`,
     fontStyle: k === 'comment' ? 'italic' : undefined,
   }));
   const style = syntaxHighlighting(HighlightStyle.define(specs));
+  if (styleCache.size > 200) styleCache.clear();
   styleCache.set(key, style);
   return style;
 };
 
 export const editorTheme = (settings) => {
-  const p = PALETTES[settings.theme] || PALETTES.dark;
+  const col = (key) => `#${baseColor(settings.theme, key, settings.syntax)}`;
   const dark = settings.theme !== 'light';
   return EditorView.theme({
-    '&': { color: `#${p.text}`, backgroundColor: `#${p.bg}`, height: '100%' },
+    '&': { color: col('text'), backgroundColor: col('bg'), height: '100%' },
     '.cm-scroller': { fontFamily: settings.fontFamily, lineHeight: '1.6' },
     '.cm-content': {
-      caretColor: `#${p.caret}`,
+      caretColor: col('caret'),
       fontSize: `${settings.fontSize}px`,
       paddingBottom: '150px', // room for the key bar and snippet bar
     },
-    '.cm-gutters': { backgroundColor: `#${p.bg}`, color: `#${p.lineNumber}`, border: 'none' },
-    '.cm-activeLine': { backgroundColor: `#${p.activeLine}` },
-    '.cm-activeLineGutter': { backgroundColor: 'transparent', color: `#${p.text}` },
+    '.cm-gutters': { backgroundColor: col('bg'), color: col('lineNumber'), border: 'none' },
+    '.cm-activeLine': { backgroundColor: col('activeLine') },
+    '.cm-activeLineGutter': { backgroundColor: 'transparent', color: col('text') },
     '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
-      backgroundColor: `#${p.selection} !important`,
+      backgroundColor: `${col('selection')} !important`,
     },
-    '.cm-cursor, .cm-dropCursor': { borderLeftColor: `#${p.caret}` },
-    '.cm-matchingBracket': { backgroundColor: `#${p.selection}`, color: `#${p.text} !important` },
-    '.cm-panels': { backgroundColor: `#${p.panel}`, color: `#${p.text}` },
+    '.cm-cursor, .cm-dropCursor': { borderLeftColor: col('caret') },
+    '.cm-matchingBracket': { backgroundColor: col('selection'), color: `${col('text')} !important` },
+    '.cm-panels': { backgroundColor: col('activeLine'), color: col('text') },
   }, { dark });
 };
 
 const applySettingExtensions = (file, settings) => ({
   language: languageExtension(file.language),
-  highlight: highlightStyleFor(settings.theme, file.language),
+  highlight: highlightStyleFor(settings.theme, file.language, settings.syntax),
   theme: editorTheme(settings),
   wrap: settings.wordWrap ? EditorView.lineWrapping : [],
   numbers: settings.lineNumbers ? [lineNumbers(), highlightActiveLineGutter()] : [],
@@ -185,3 +185,6 @@ export const applySettings = (view, file, settings) => {
     ],
   });
 };
+
+// Languages that have syntax colours in the Syntax colours screen.
+export const SUPPORTED_LANGUAGES = Object.keys(LANGUAGE);

@@ -24,6 +24,7 @@ import SettingsSheet from './components/SettingsSheet';
 import NewFileSheet from './components/NewFileSheet';
 import AboutSheet from './components/AboutSheet';
 import PrivacySheet from './components/PrivacySheet';
+import SyntaxSheet from './components/SyntaxSheet';
 
 import { useSettings } from './hooks/useSettings';
 import { useFiles } from './hooks/useFiles';
@@ -604,11 +605,13 @@ export default function App() {
           onShortcuts={() => setSheet('shortcuts')}
           onPrivacy={() => setSheet('privacy')}
           onAbout={() => setSheet('about')}
+          onSyntax={() => setSheet('syntax')}
         />
       )}
       {sheet === 'newfile' && (
         <NewFileSheet onClose={closeSheet} onCreate={handleCreateFromSheet} existingNames={existingNames} />
       )}
+      {sheet === 'syntax' && <SyntaxSheet settings={settings} onChange={updateSetting} onClose={closeSheet} />}
       {sheet === 'about' && <AboutSheet onClose={closeSheet} />}
       {sheet === 'privacy' && <PrivacySheet onClose={closeSheet} />}
       {sheet === 'shortcuts' && <ShortcutsModal onClose={closeSheet} />}

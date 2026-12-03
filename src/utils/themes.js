@@ -66,3 +66,53 @@ export const PALETTES = {
     },
   },
 };
+
+// Colours the user can change, shown in the Syntax colours screen.
+export const SYNTAX_TOKENS = [
+  { key: 'keyword', label: 'Keywords (if, const, fun, class)' },
+  { key: 'string', label: 'Strings' },
+  { key: 'number', label: 'Numbers' },
+  { key: 'comment', label: 'Comments' },
+  { key: 'function', label: 'Functions' },
+  { key: 'type', label: 'Types' },
+  { key: 'variable', label: 'Variables' },
+  { key: 'operator', label: 'Operators (+ - = ...)' },
+  { key: 'atom', label: 'Constants (true, null)' },
+  { key: 'meta', label: 'Annotations (@, #)' },
+  { key: 'tag', label: 'HTML tags' },
+  { key: 'attributeName', label: 'HTML attributes' },
+  { key: 'attributeValue', label: 'Attribute values' },
+  { key: 'propertyName', label: 'CSS properties / JSON keys' },
+  { key: 'className', label: 'CSS selectors' },
+  { key: 'regexp', label: 'Regular expressions' },
+];
+
+// Editor colours (not per language).
+export const EDITOR_COLORS = [
+  { key: 'bg', label: 'Background' },
+  { key: 'text', label: 'Text' },
+  { key: 'caret', label: 'Cursor' },
+  { key: 'lineNumber', label: 'Line numbers' },
+  { key: 'activeLine', label: 'Current line' },
+  { key: 'selection', label: 'Selection' },
+];
+
+// Colour used when the user has not changed anything: built-in value.
+export const baseColor = (mode, key, syntax) =>
+  syntax?.[mode]?.[key] || (PALETTES[mode] || PALETTES.dark)[key];
+
+// Colour for one token in one language. Priority:
+// 1. user colour for this language   2. user colour for all languages
+// 3. built-in colour for this language   4. built-in colour for all languages
+export const tokenColor = (mode, lang, key, syntax) => {
+  const p = PALETTES[mode] || PALETTES.dark;
+  const custom = syntax?.[mode] || {};
+  return custom.languages?.[lang]?.[key]
+    || custom[key]
+    || p.languages[lang]?.[key]
+    || p[key];
+};
+
+export const LANGUAGE_KEYS = Object.keys(PALETTES.dark.languages);
+
+export const isHex6 = (v) => typeof v === 'string' && /^[0-9a-fA-F]{6}$/.test(v);

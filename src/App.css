@@ -791,3 +791,45 @@ kbd {
 .editor-wrapper .cm-editor.cm-focused { outline: none; }
 .editor-wrapper .cm-scroller { -webkit-overflow-scrolling: touch; }
 .editor-wrapper .cm-gutters { user-select: none; }
+
+/* ---------- Syntax colours screen ---------- */
+.syntax-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.syntax-controls select {
+  flex: 1; min-width: 160px; height: 36px; padding: 0 10px;
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: 9px; font-size: 0.85rem;
+}
+.syntax-sample {
+  margin-top: 4px; padding: 14px; border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.6;
+  white-space: pre-wrap; overflow-x: auto; user-select: text;
+}
+.color-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 9px 0; border-bottom: 1px solid var(--border);
+}
+.color-row:last-child { border-bottom: none; }
+.color-label { font-size: 0.88rem; min-width: 0; }
+.color-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.color-input {
+  width: 40px; height: 30px; padding: 0; border: 1px solid var(--border-strong);
+  border-radius: 8px; background: none; cursor: pointer;
+}
+.color-input::-webkit-color-swatch-wrapper { padding: 2px; }
+.color-input::-webkit-color-swatch { border: none; border-radius: 6px; }
+.color-hex { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-3); min-width: 64px; }
+.mini-btn {
+  height: 26px; padding: 0 8px; border-radius: 7px;
+  background: var(--surface-2); border: 1px solid var(--border-strong);
+  color: var(--text-2); font-size: 0.74rem; font-weight: 600; cursor: pointer;
+}
+.mini-btn:hover { color: var(--danger); }
+.action-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.action-row .btn { height: 36px; font-size: 0.82rem; }
+.json-box {
+  width: 100%; min-height: 150px; margin-top: 10px; padding: 10px;
+  background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: 10px;
+  font-family: var(--font-mono); font-size: 16px; line-height: 1.5; resize: vertical;
+}

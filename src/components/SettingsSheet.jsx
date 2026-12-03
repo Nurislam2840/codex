@@ -1,5 +1,5 @@
 import React from 'react';
-import { FiCommand, FiShield, FiInfo, FiRotateCcw, FiSun, FiMoon } from 'react-icons/fi';
+import { FiCommand, FiShield, FiInfo, FiRotateCcw, FiSun, FiMoon, FiDroplet } from 'react-icons/fi';
 import Sheet from './Sheet';
 import { FONT_MIN, FONT_MAX, FONT_FAMILIES } from '../hooks/useSettings';
 import { THEMES } from '../utils/themes';
@@ -31,7 +31,7 @@ function Row({ title, desc, children }) {
 }
 
 export default function SettingsSheet({
-  settings, onChange, onReset, onClose, onShortcuts, onPrivacy, onAbout,
+  settings, onChange, onReset, onClose, onShortcuts, onPrivacy, onAbout, onSyntax,
 }) {
   return (
     <Sheet title="Settings" subtitle="Appearance, editor and app preferences" onClose={onClose}>
@@ -104,6 +104,7 @@ export default function SettingsSheet({
 
       <section className="settings-group">
         <h3>Support</h3>
+        <button className="link-row" onClick={onSyntax}><FiDroplet /> Syntax colours</button>
         <button className="link-row" onClick={onShortcuts}><FiCommand /> Keyboard shortcuts</button>
         <button className="link-row" onClick={onPrivacy}><FiShield /> Privacy policy</button>
         <button className="link-row" onClick={onAbout}><FiInfo /> About CodeX</button>

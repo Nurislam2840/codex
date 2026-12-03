@@ -24,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   showSnippets: true,
   autoSave: true,
   formatOnSave: false,
+  syntax: {}, // user colour overrides, see Syntax colours
 };
 
 const clampFont = (n) => Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(Number(n) || 14)));
