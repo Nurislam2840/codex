@@ -784,3 +784,10 @@ kbd {
 .sel-bar button:active { transform: scale(0.94); background: var(--surface-3); }
 .sel-bar button:last-child { color: var(--text-3); padding: 0 8px; }
 .sel-bar svg { color: var(--accent); }
+
+/* ---------- CodeMirror editor ---------- */
+.editor-wrapper { min-height: 0; }
+.editor-wrapper .cm-editor { height: 100%; outline: none; }
+.editor-wrapper .cm-editor.cm-focused { outline: none; }
+.editor-wrapper .cm-scroller { -webkit-overflow-scrolling: touch; }
+.editor-wrapper .cm-gutters { user-select: none; }

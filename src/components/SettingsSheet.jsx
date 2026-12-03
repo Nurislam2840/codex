@@ -87,9 +87,6 @@ export default function SettingsSheet({
         <Row title="Line numbers">
           <Switch label="Line numbers" checked={settings.lineNumbers} onChange={(v) => onChange('lineNumbers', v)} />
         </Row>
-        <Row title="Minimap" desc="Code overview on the right edge">
-          <Switch label="Minimap" checked={settings.minimap} onChange={(v) => onChange('minimap', v)} />
-        </Row>
         <Row title="Snippet bar" desc="Quick symbols above the keyboard">
           <Switch label="Snippet bar" checked={settings.showSnippets} onChange={(v) => onChange('showSnippets', v)} />
         </Row>

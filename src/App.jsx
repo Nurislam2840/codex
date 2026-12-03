@@ -38,7 +38,6 @@ import { formatCode } from './utils/format';
 import { downloadBlob } from './utils/download';
 import { parseSnippet } from './utils/snippets';
 import { copyText } from './utils/clipboard';
-import { useTouchSelection } from './hooks/useTouchSelection';
 
 import './App.css';
 
@@ -109,20 +108,10 @@ export default function App() {
   const [recentCommands, setRecentCommands] = useState([]);
 
   const editorRef = useRef(null);
-  const [monacoInstance, setMonacoInstance] = useState(null);
-  const editorWrapRef = useRef(null);
   const pendingSaveRef = useRef(false);
   const editor = useEditorActions(editorRef);
-  useTouchSelection(editorRef, editorWrapRef);
 
   const isLight = isLightTheme(settings.theme);
-
-  // Make sure the editor always shows the palette for the selected theme.
-  useEffect(() => {
-    if (!monacoInstance) return;
-    const name = THEMES.find(t => t.id === settings.theme)?.monaco || 'codex-dark';
-    monacoInstance.editor.setTheme(name);
-  }, [monacoInstance, settings.theme]);
 
   const existingNames = useMemo(() => files.map(f => f.name.toLowerCase()), [files]);
   const closeSheet = useCallback(() => setSheet(null), []);
@@ -378,21 +367,14 @@ export default function App() {
   }, [editor, showToast, showAlert]);
 
   const handleFind = useCallback(() => {
-    editorRef.current?.getAction('actions.find')?.run();
-  }, []);
+    editor.find();
+  }, [editor]);
 
   // Inserts a snippet at the cursor and places the caret at the "|" marker.
   const insertSnippet = useCallback((template) => {
-    const ed = editorRef.current;
-    const model = ed?.getModel();
-    const sel = ed?.getSelection();
-    if (!ed || !model || !sel) return;
     const { text, caret } = parseSnippet(template);
-    const startOffset = model.getOffsetAt({ lineNumber: sel.startLineNumber, column: sel.startColumn });
-    ed.executeEdits('snippet', [{ range: sel, text, forceMoveMarkers: true }]);
-    ed.setPosition(model.getPositionAt(startOffset + caret));
-    ed.focus();
-  }, []);
+    editor.insertWithCaret(text, caret);
+  }, [editor]);
 
   const handleRun = useCallback(() => {
     setShowPreview(true);
@@ -405,33 +387,25 @@ export default function App() {
     else handleRun();
   }, [showPreview, setShowPreview, handleRun]);
 
-  const handleMount = useCallback((ed, monaco) => {
-    editorRef.current = ed;
-    window.monaco = monaco;
-    setMonacoInstance(monaco);
+  // Called by the editor when it is created (view) or removed (null).
+  const handleEditorReady = useCallback((view) => {
+    editorRef.current = view;
+  }, []);
 
-    ed.onDidChangeCursorPosition(e => setCursor({ line: e.position.lineNumber, col: e.position.column }));
-    ed.onDidChangeCursorSelection(e => {
-      const model = ed.getModel();
-      if (!model) return;
-      const sel = e.selection;
-      setSelectionCount(sel && !sel.isEmpty() ? model.getValueInRange(sel).length : 0);
-    });
+  // Called by the editor on every cursor or selection change.
+  const handleCursor = useCallback(({ line, col, selected }) => {
+    setCursor({ line, col });
+    setSelectionCount(selected);
+  }, []);
 
-    ed.onContextMenu(e => {
-      // On touch screens a long-press is text selection, not a right-click.
-      if (window.matchMedia('(pointer: coarse)').matches) return;
-      e.event.preventDefault();
-      let x = window.innerWidth / 2;
-      let y = window.innerHeight / 2;
-      if (e.event.posx !== undefined) { x = e.event.posx; y = e.event.posy; }
-      setContextMenu({
-        visible: true,
-        x: Math.max(10, Math.min(x, window.innerWidth - 220)),
-        y: Math.max(10, Math.min(y, window.innerHeight - 280)),
-      });
+  // Desktop right-click menu, positioned inside the window.
+  const handleEditorContext = useCallback((x, y) => {
+    setContextMenu({
+      visible: true,
+      x: Math.max(10, Math.min(x, window.innerWidth - 220)),
+      y: Math.max(10, Math.min(y, window.innerHeight - 280)),
     });
-  }, [editor.safeRange]);
+  }, []);
 
   // ---- Keyboard -----------------------------------------------------------
 
@@ -543,8 +517,9 @@ export default function App() {
                 file={activeFile}
                 settings={settings}
                 onChange={updateContent}
-                onMount={handleMount}
-                wrapperRef={editorWrapRef}
+                onReady={handleEditorReady}
+                onCursor={handleCursor}
+                onContextMenu={handleEditorContext}
               />
               {!zen && (
                 <>
